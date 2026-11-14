@@ -11,3 +11,5 @@ desktop.ini
 .env
 .env.*
 !.env.example
+
+graphify-out/
