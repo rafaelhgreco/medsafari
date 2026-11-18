@@ -1,0 +1,17 @@
+# Verificações do backend antes de cada commit.
+# Commits de tarefa usam LEFTHOOK=0; os hooks rodam unificados no VERIFY.
+pre-commit:
+  parallel: true
+  commands:
+    fmt:
+      root: backend/
+      glob: "backend/**/*.{rs,toml}"
+      run: cargo fmt --check
+    clippy:
+      root: backend/
+      glob: "backend/**/*.{rs,toml}"
+      run: cargo clippy --workspace -- -D warnings
+    unit:
+      root: backend/
+      glob: "backend/**/*.{rs,toml}"
+      run: cargo nextest run --workspace --profile unit
