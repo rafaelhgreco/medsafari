@@ -8,12 +8,13 @@ name = "backend"
 path = "src/main.rs"
 
 [dependencies]
+adapters-http.workspace = true
+application.workspace = true
 axum.workspace = true
-serde.workspace = true
+domain.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
-mockall.workspace = true
 serde_json.workspace = true
 tower.workspace = true
