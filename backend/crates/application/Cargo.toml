@@ -1,0 +1,16 @@
+[package]
+name = "application"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# Expõe MockVersionProvider para os testes de outros crates.
+mocks = ["dep:mockall"]
+
+[dependencies]
+domain.workspace = true
+mockall = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[dev-dependencies]
+mockall.workspace = true
