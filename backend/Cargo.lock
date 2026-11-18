@@ -3,10 +3,18 @@
 version = 4
 
 [[package]]
+name = "adapters-http"
+version = "0.1.0"
+
+[[package]]
 name = "anstyle"
 version = "1.0.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
+
+[[package]]
+name = "application"
+version = "0.1.0"
 
 [[package]]
 name = "atomic-waker"
@@ -67,7 +75,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "backend"
+name = "bitflags"
+version = "2.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
+name = "bootstrap"
 version = "0.1.0"
 dependencies = [
  "axum",
@@ -80,12 +94,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bitflags"
-version = "2.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
-
-[[package]]
 name = "bytes"
 version = "1.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -96,6 +104,10 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "domain"
+version = "0.1.0"
 
 [[package]]
 name = "downcast"

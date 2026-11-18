@@ -1,0 +1,5 @@
+# Perfil de testes unitários: não precisa de Docker nem de banco.
+# Quando existir crates/adapters-postgres, este perfil deve excluir os testes
+# de integração dele com default-filter; o nextest recusa o filtro enquanto o
+# pacote não existe.
+[profile.unit]
