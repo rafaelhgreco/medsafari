@@ -1,6 +1,14 @@
 //! Camada de domínio: entidades, objetos de valor e erros de domínio.
 //! Não depende de outras camadas, de runtime assíncrono nem de frameworks.
 
+mod access;
+mod email;
+mod terms;
+
+pub use access::AccessCode;
+pub use email::Email;
+pub use terms::{DisplayName, DocumentVersion};
+
 /// Versão da aplicação; garante que nunca seja vazia.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppVersion(String);
@@ -23,6 +31,14 @@ impl AppVersion {
 pub enum DomainError {
     #[error("application version must not be empty")]
     EmptyVersion,
+    #[error("invalid email address")]
+    InvalidEmail,
+    #[error("access code must have exactly 6 digits")]
+    InvalidAccessCode,
+    #[error("document version must not be blank")]
+    InvalidDocumentVersion,
+    #[error("display name must have at most 80 characters")]
+    InvalidDisplayName,
 }
 
 #[cfg(test)]
