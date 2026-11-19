@@ -1,9 +1,11 @@
 //! Casos de uso e portas. Depende apenas do domínio.
 
 mod ports;
+mod session;
 mod settings;
 
 pub use ports::*;
+pub use session::{IssuedSession, Principal, SessionError, SessionService, SessionView};
 pub use settings::AuthSettings;
 
 use std::sync::Arc;
