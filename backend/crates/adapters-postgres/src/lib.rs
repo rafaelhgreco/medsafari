@@ -7,16 +7,21 @@ mod pending_signups;
 mod sessions;
 mod users;
 
+use std::time::Duration;
+
 use sqlx::{migrate::MigrateError, postgres::PgPoolOptions};
 
 pub use sqlx::PgPool;
 
 const MAX_CONNECTIONS: u32 = 10;
+/// Banco inalcançável tem de falhar rápido, em vez de segurar a requisição por 30 s.
+const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Abre o pool de conexões. O `bootstrap` usa isto para não depender do sqlx.
 pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(MAX_CONNECTIONS)
+        .acquire_timeout(ACQUIRE_TIMEOUT)
         .connect(database_url)
         .await
 }
@@ -25,6 +30,7 @@ pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
 pub fn connect_lazy(database_url: &str) -> Result<PgPool, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(MAX_CONNECTIONS)
+        .acquire_timeout(ACQUIRE_TIMEOUT)
         .connect_lazy(database_url)
 }
 

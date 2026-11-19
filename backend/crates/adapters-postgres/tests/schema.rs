@@ -126,7 +126,12 @@ async fn br_01_applied_migrations_lists_every_file_in_order() {
 async fn br_01_connect_lazy_does_not_touch_the_network_until_used() {
     let pool = adapters_postgres::connect_lazy("postgres://u:p@127.0.0.1:1/none").unwrap();
 
-    let result = sqlx::query("SELECT 1").execute(&pool).await;
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        sqlx::query("SELECT 1").execute(&pool),
+    )
+    .await
+    .expect("an unreachable database must fail within 10 seconds");
 
     assert!(result.is_err());
 }
