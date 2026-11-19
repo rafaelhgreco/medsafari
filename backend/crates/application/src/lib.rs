@@ -4,11 +4,13 @@ mod ports;
 mod request_access;
 mod session;
 mod settings;
+mod verify_access;
 
 pub use ports::*;
 pub use request_access::{RequestAccess, RequestAccessError};
 pub use session::{IssuedSession, Principal, SessionError, SessionService, SessionView};
 pub use settings::AuthSettings;
+pub use verify_access::{Credential, VerifyAccess, VerifyError, VerifyOutcome};
 
 use std::sync::Arc;
 
