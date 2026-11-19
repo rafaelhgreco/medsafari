@@ -7,7 +7,33 @@ mod pending_signups;
 mod sessions;
 mod users;
 
-use sqlx::{PgPool, migrate::MigrateError};
+use sqlx::{migrate::MigrateError, postgres::PgPoolOptions};
+
+pub use sqlx::PgPool;
+
+const MAX_CONNECTIONS: u32 = 10;
+
+/// Abre o pool de conexões. O `bootstrap` usa isto para não depender do sqlx.
+pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
+    PgPoolOptions::new()
+        .max_connections(MAX_CONNECTIONS)
+        .connect(database_url)
+        .await
+}
+
+/// Como `connect`, mas só conecta no primeiro uso (útil em testes sem banco).
+pub fn connect_lazy(database_url: &str) -> Result<PgPool, sqlx::Error> {
+    PgPoolOptions::new()
+        .max_connections(MAX_CONNECTIONS)
+        .connect_lazy(database_url)
+}
+
+/// Migrações já aplicadas, como `(versão, descrição)`, em ordem.
+pub async fn applied_migrations(pool: &PgPool) -> Result<Vec<(i64, String)>, sqlx::Error> {
+    sqlx::query_as("SELECT version, description FROM _sqlx_migrations ORDER BY version")
+        .fetch_all(pool)
+        .await
+}
 
 /// Aplica as migrações embutidas; é seguro chamar mais de uma vez.
 pub async fn migrate(pool: &PgPool) -> Result<(), MigrateError> {

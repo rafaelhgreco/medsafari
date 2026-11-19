@@ -1,1 +1,77 @@
-GET http://127.0.0.1:3000/api/health
+@host = http://127.0.0.1:3000
+
+### Health
+GET {{host}}/api/health
+
+### 1. Pedir acesso (a resposta é sempre a mesma; o link e o código aparecem no log da API em APP_ENV=dev)
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "ana@exemplo.com" }
+
+### 2a. Confirmar pelo código (e-mail + 6 dígitos)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "ana@exemplo.com", "code": "483920" }
+
+### 2b. Confirmar pelo token do link
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "token": "<token do link>" }
+
+### 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required)
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "<signup_token do passo 2>",
+  "accepted": { "termos": "1", "privacidade": "1" },
+  "display_name": "Ana"
+}
+
+### Sessão atual (o cookie `session` fica no cliente HTTP)
+GET {{host}}/api/auth/session
+
+### Aceitar nova versão dos termos
+POST {{host}}/api/auth/terms
+Content-Type: application/json
+
+{ "accepted": { "termos": "1", "privacidade": "1" } }
+
+### Sincronizar o progresso (devolve o progresso completo da conta)
+POST {{host}}/api/progress/sync
+Content-Type: application/json
+
+{
+  "schema_version": 1,
+  "device_id": "8f1d2c3e-0000-4000-8000-000000000001",
+  "attempts": [
+    {
+      "attempt_id": "11111111-1111-4111-8111-111111111111",
+      "question_id": "q-1",
+      "selected_option": "C",
+      "is_correct": true,
+      "answered_at": "2026-11-15T12:34:56Z"
+    }
+  ]
+}
+
+### Registrar uma tentativa avulsa
+POST {{host}}/api/progress/attempts
+Content-Type: application/json
+
+{
+  "attempt_id": "22222222-2222-4222-8222-222222222222",
+  "question_id": "q-2",
+  "selected_option": "A",
+  "is_correct": false,
+  "answered_at": "2026-11-15T12:40:00Z"
+}
+
+### Sair deste dispositivo
+POST {{host}}/api/auth/logout
+
+### Sair de todos os dispositivos
+POST {{host}}/api/auth/logout-all

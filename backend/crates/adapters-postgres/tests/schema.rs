@@ -107,3 +107,26 @@ async fn br_19_attempts_accept_unknown_question_id() {
 
     assert!(result.is_ok());
 }
+
+#[tokio::test]
+async fn br_01_applied_migrations_lists_every_file_in_order() {
+    let db = test_db().await;
+
+    let applied = adapters_postgres::applied_migrations(&db.pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        applied,
+        [(1, "auth".to_string()), (2, "attempts".to_string())]
+    );
+}
+
+#[tokio::test]
+async fn br_01_connect_lazy_does_not_touch_the_network_until_used() {
+    let pool = adapters_postgres::connect_lazy("postgres://u:p@127.0.0.1:1/none").unwrap();
+
+    let result = sqlx::query("SELECT 1").execute(&pool).await;
+
+    assert!(result.is_err());
+}
