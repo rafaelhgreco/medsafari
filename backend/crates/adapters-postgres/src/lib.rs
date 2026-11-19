@@ -1,8 +1,11 @@
 //! Adaptador Postgres: implementa as portas de repositório da `application` com sqlx.
 
+mod attempts;
 mod error;
 mod login_requests;
 mod pending_signups;
+mod sessions;
+mod users;
 
 use sqlx::{PgPool, migrate::MigrateError};
 
