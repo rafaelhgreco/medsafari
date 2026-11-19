@@ -1,5 +1,11 @@
 //! Casos de uso e portas. Depende apenas do domínio.
 
+mod ports;
+mod settings;
+
+pub use ports::*;
+pub use settings::AuthSettings;
+
 use std::sync::Arc;
 
 use domain::{AppVersion, DomainError};
