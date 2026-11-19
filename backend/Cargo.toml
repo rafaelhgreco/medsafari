@@ -22,6 +22,7 @@ utoipa = "6.0.0"
 
 # Tipos de valor
 base64 = "0.23.1"
+dotenvy = "0.15.7"
 getrandom = "0.4.3"
 hmac = "0.13.0"
 sha2 = "0.11.1"

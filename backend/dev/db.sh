@@ -30,10 +30,9 @@ wait_ready() {
 
 print_env() {
   cat <<ENV
-Pronto. Exporte antes de rodar a API ou o migrate:
-  export DATABASE_URL=${DATABASE_URL}
-  export AUTH_SECRET=\$(head -c 48 /dev/urandom | base64 | tr -d '\n=' | head -c 40)
-  export TERMS_VERSION=1 PRIVACY_VERSION=1 APP_ENV=dev
+Pronto. Postgres em ${DATABASE_URL}
+Para a API: rode dev/init-env.sh (cria o .env com um AUTH_SECRET aleatório) e confira
+o DATABASE_URL do .env (esta instância usa a porta ${PORT}).
 ENV
 }
 

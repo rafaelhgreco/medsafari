@@ -125,10 +125,46 @@ fn ac_01_br_02_unknown_app_env_is_rejected() {
 
 #[test]
 fn ac_02_br_01_listens_on_127_0_0_1_3000() {
-    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::net::{IpAddr, Ipv4Addr};
 
-    let addr: SocketAddr = LISTEN_ADDR.parse().unwrap();
+    let config = Config::from_lookup(lookup(&valid())).unwrap();
 
-    assert_eq!(addr.ip(), IpAddr::V4(Ipv4Addr::LOCALHOST));
-    assert_eq!(addr.port(), 3000);
+    assert_eq!(config.listen_addr.ip(), IpAddr::V4(Ipv4Addr::LOCALHOST));
+    assert_eq!(config.listen_addr.port(), 3000);
+}
+
+#[test]
+fn ac_02_br_01_listen_addr_can_be_overridden() {
+    let mut pairs = valid();
+    pairs.push(("LISTEN_ADDR", "0.0.0.0:8080"));
+
+    let config = Config::from_lookup(lookup(&pairs)).unwrap();
+
+    assert_eq!(config.listen_addr, "0.0.0.0:8080".parse().unwrap());
+}
+
+#[test]
+fn ac_02_br_01_invalid_listen_addr_is_rejected() {
+    for bad in ["nao-e-endereco", "127.0.0.1", "127.0.0.1:99999", ":3000"] {
+        let mut pairs = valid();
+        pairs.push(("LISTEN_ADDR", bad));
+
+        let error = Config::from_lookup(lookup(&pairs)).unwrap_err();
+
+        assert_eq!(
+            error,
+            ConfigError::InvalidListenAddr(bad.to_string()),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn ac_02_br_01_blank_listen_addr_falls_back_to_the_default() {
+    let mut pairs = valid();
+    pairs.push(("LISTEN_ADDR", "   "));
+
+    let config = Config::from_lookup(lookup(&pairs)).unwrap();
+
+    assert_eq!(config.listen_addr.port(), 3000);
 }

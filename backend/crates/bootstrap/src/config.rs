@@ -1,7 +1,11 @@
 //! Configuração lida do ambiente. Nada de regra de negócio.
 
-/// Endereço de escuta do servidor.
-pub const LISTEN_ADDR: &str = "127.0.0.1:3000";
+use std::net::SocketAddr;
+
+use crate::dotenv::Env;
+
+/// Endereço de escuta padrão; `LISTEN_ADDR` o substitui.
+pub const DEFAULT_LISTEN_ADDR: &str = "127.0.0.1:3000";
 
 /// Provedor de e-mail transacional. O piloto só tem o de desenvolvimento (log);
 /// o provedor real entra em outra demanda.
@@ -12,6 +16,7 @@ pub enum EmailProvider {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
+    pub listen_addr: SocketAddr,
     pub database_url: String,
     pub app_base_url: String,
     pub auth_secret: String,
@@ -25,6 +30,10 @@ pub struct Config {
 pub enum ConfigError {
     #[error("missing or blank environment variable {0}")]
     Missing(&'static str),
+    #[error("LISTEN_ADDR must be an address like 127.0.0.1:3000, got `{0}`")]
+    InvalidListenAddr(String),
+    #[error("could not read the .env file: {0}")]
+    DotEnv(String),
     #[error("AUTH_SECRET must have at least 32 characters")]
     SecretTooShort,
     #[error("APP_ENV must be `dev` or `prod`, got `{0}`")]
@@ -40,7 +49,8 @@ const DEFAULT_APP_BASE_URL: &str = "http://localhost:4200";
 
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
-        Self::from_lookup(|key| std::env::var(key).ok())
+        let env = Env::load()?;
+        Self::from_lookup(|key| env.get(key))
     }
 
     pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
@@ -51,6 +61,10 @@ impl Config {
         };
         let required = |key: &'static str| get(key).ok_or(ConfigError::Missing(key));
 
+        let listen_raw = get("LISTEN_ADDR").unwrap_or_else(|| DEFAULT_LISTEN_ADDR.to_string());
+        let listen_addr: SocketAddr = listen_raw
+            .parse()
+            .map_err(|_| ConfigError::InvalidListenAddr(listen_raw.clone()))?;
         let database_url = required("DATABASE_URL")?;
         let auth_secret = required("AUTH_SECRET")?;
         if auth_secret.chars().count() < MIN_SECRET_LEN {
@@ -64,6 +78,7 @@ impl Config {
             other => return Err(ConfigError::InvalidEnv(other.to_string())),
         };
         Ok(Self {
+            listen_addr,
             database_url,
             app_base_url: get("APP_BASE_URL").unwrap_or_else(|| DEFAULT_APP_BASE_URL.to_string()),
             auth_secret,

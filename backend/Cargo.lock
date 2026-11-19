@@ -319,6 +319,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "domain",
+ "dotenvy",
  "getrandom 0.4.3",
  "hmac",
  "http-body-util",
