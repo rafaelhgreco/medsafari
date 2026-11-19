@@ -1,6 +1,7 @@
 //! Casos de uso e portas. Depende apenas do domínio.
 
 mod ports;
+mod progress;
 mod request_access;
 mod session;
 mod settings;
@@ -8,6 +9,7 @@ mod signup;
 mod verify_access;
 
 pub use ports::*;
+pub use progress::{ProgressError, RecordAttempt, RecordOutcome, SyncProgress};
 pub use request_access::{RequestAccess, RequestAccessError};
 pub use session::{IssuedSession, Principal, SessionError, SessionService, SessionView};
 pub use settings::AuthSettings;
