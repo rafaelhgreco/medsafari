@@ -11,6 +11,7 @@ edition = "2024"
 domain = { path = "crates/domain" }
 application = { path = "crates/application" }
 adapters-http = { path = "crates/adapters-http" }
+adapters-postgres = { path = "crates/adapters-postgres" }
 
 # HTTP e runtime
 axum = "0.8.9"
@@ -28,11 +29,12 @@ thiserror = "2.0.21"
 async-trait = "0.1.92"
 
 # Declaradas para as próximas demandas; nenhum crate as usa ainda
-sqlx = { version = "0.9.1", default-features = false }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "uuid", "time"] }
 tracing = "0.1.44"
 tower-http = "0.7.1"
 
 # Testes
+testcontainers-modules = { version = "0.15.0", features = ["postgres"] }
 mockall = "0.15.0"
 tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.5"

@@ -10,7 +10,16 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("domain", &[]),
     ("application", &["domain"]),
     ("adapters-http", &["application", "domain"]),
-    ("bootstrap", &["adapters-http", "application", "domain"]),
+    ("adapters-postgres", &["application", "domain"]),
+    (
+        "bootstrap",
+        &[
+            "adapters-http",
+            "adapters-postgres",
+            "application",
+            "domain",
+        ],
+    ),
 ];
 
 /// Nome de cada membro do workspace e de todas as suas dependências diretas.
@@ -79,14 +88,18 @@ fn ac_04_br_03_domain_has_no_framework_or_runtime_dependency() {
 }
 
 #[test]
-fn ac_13_br_11_no_postgres_crate_and_no_sqlx_user() {
+fn ac_13_br_11_postgres_adapter_depends_only_inward() {
     let packages = direct_dependencies();
 
-    assert!(!packages.contains_key("adapters-postgres"));
+    assert!(packages.contains_key("adapters-postgres"));
     let users: Vec<&String> = packages
         .iter()
         .filter(|(_, deps)| deps.contains("sqlx"))
         .map(|(name, _)| name)
         .collect();
-    assert!(users.is_empty(), "no crate may use sqlx yet: {users:?}");
+    assert_eq!(
+        users,
+        ["adapters-postgres"],
+        "only adapters-postgres may use sqlx"
+    );
 }
