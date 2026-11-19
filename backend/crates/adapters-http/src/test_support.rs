@@ -6,11 +6,22 @@ use application::{
     AcceptTerms, AuthSettings, CompleteSignup, MockAttemptRepository, MockClock, MockEmailSender,
     MockIdGenerator, MockLoginRequestRepository, MockPendingSignupRepository, MockSecretGenerator,
     MockSessionRepository, MockTermsPolicy, MockTokenHasher, MockUserRepository, RecordAttempt,
-    RequestAccess, SessionService, SyncProgress, TermsVersions, VerifyAccess,
+    RequestAccess, SessionRecord, SessionService, SyncProgress, TermsVersions, VerifyAccess,
 };
 use domain::{AccessCode, DocumentVersion, SessionPolicy};
 use time::{OffsetDateTime, macros::datetime};
 use uuid::Uuid;
+
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, Response, header},
+};
+use domain::{SessionId, UserId};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use time::Duration;
+use tower::ServiceExt;
 
 use crate::AuthApi;
 
@@ -122,4 +133,56 @@ impl Ports {
             client_ip_header: self.trusted_ip_header,
         })
     }
+}
+
+pub const COOKIE: &str = "session=tok";
+
+pub fn record() -> SessionRecord {
+    SessionRecord {
+        id: SessionId(Uuid::from_u128(2)),
+        user_id: UserId(Uuid::from_u128(1)),
+        created_at: NOW - Duration::days(1),
+        expires_at: NOW + Duration::days(29),
+    }
+}
+
+/// Sessão válida (cookie `session=tok`); `accepted` define se há termos pendentes.
+pub fn authed(accepted: Option<TermsVersions>) -> Ports {
+    let mut ports = Ports::new();
+    ports
+        .sessions
+        .expect_find_active()
+        .withf(|hash, now| hash == "h:tok" && *now == NOW)
+        .returning(|_, _| Ok(Some(record())));
+    ports.sessions.expect_touch().returning(|_, _, _| Ok(()));
+    ports
+        .users
+        .expect_latest_accepted()
+        .returning(move |_| Ok(accepted.clone()));
+    ports
+}
+
+pub async fn send(
+    app: Router,
+    method: Method,
+    uri: &str,
+    cookie: Option<&str>,
+    body: Option<Value>,
+) -> Response<Body> {
+    let mut builder = Request::builder().method(method).uri(uri);
+    if let Some(cookie) = cookie {
+        builder = builder.header(header::COOKIE, cookie);
+    }
+    let request = match body {
+        Some(body) => builder
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string())),
+        None => builder.body(Body::empty()),
+    };
+    app.oneshot(request.unwrap()).await.unwrap()
+}
+
+pub async fn body_of(response: Response<Body>) -> Value {
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    serde_json::from_slice(&bytes).unwrap()
 }

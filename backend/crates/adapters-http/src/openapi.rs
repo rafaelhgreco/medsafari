@@ -14,6 +14,9 @@ use crate::auth::session::{
 };
 use crate::error::Problem;
 use crate::health::{__path_health, HealthResponse};
+use crate::progress::{
+    __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
+};
 
 /// Declara o cookie `session` como esquema de segurança das rotas protegidas.
 struct SessionCookie;
@@ -39,7 +42,9 @@ impl Modify for SessionCookie {
         session_info,
         accept_terms,
         logout,
-        logout_all
+        logout_all,
+        sync_progress,
+        record_attempt
     ),
     components(schemas(
         HealthResponse,
@@ -51,7 +56,10 @@ impl Modify for SessionCookie {
         TermsDto,
         SignupBody,
         SessionResponse,
-        AcceptTermsBody
+        AcceptTermsBody,
+        AttemptDto,
+        SyncBody,
+        SyncResponse
     ))
 )]
 pub struct ApiDoc;

@@ -21,8 +21,9 @@ pub(crate) fn version_mismatch() -> ApiError {
 
 /// Rotas de `/api/auth/*`. O `bootstrap` as junta ao router de health.
 pub fn auth_router(api: Arc<AuthApi>) -> Router {
-    let protected =
-        session::routes().layer(from_fn_with_state(api.clone(), middleware::require_session));
+    let protected = session::routes()
+        .merge(crate::progress::routes())
+        .layer(from_fn_with_state(api.clone(), middleware::require_session));
     Router::new()
         .merge(access::routes())
         .merge(protected)

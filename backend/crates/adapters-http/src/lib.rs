@@ -7,6 +7,7 @@ mod error;
 mod health;
 mod json;
 mod openapi;
+mod progress;
 mod state;
 #[cfg(test)]
 mod test_support;

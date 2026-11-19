@@ -8,8 +8,8 @@ application.workspace = true
 axum.workspace = true
 domain.workspace = true
 serde.workspace = true
-time = { workspace = true, features = ["formatting", "macros"] }
-utoipa.workspace = true
+time = { workspace = true, features = ["formatting", "macros", "parsing"] }
+utoipa = { workspace = true, features = ["uuid"] }
 uuid = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]

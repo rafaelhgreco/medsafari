@@ -160,76 +160,21 @@ pub(crate) async fn logout_all(
 
 #[cfg(test)]
 mod tests {
-    use crate::test_support::{NOW, Ports, versions};
-    use application::{SessionRecord, TermsVersions, User};
+    use crate::test_support::{COOKIE, NOW, Ports, authed, body_of, record, send, versions};
+    use application::User;
     use axum::{
         Router,
-        body::Body,
-        http::{Method, Request, Response, StatusCode, header},
+        http::{Method, StatusCode, header},
     };
     use domain::{Email, SessionId, UserId};
-    use http_body_util::BodyExt;
     use serde_json::{Value, json};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use time::Duration;
-    use tower::ServiceExt;
     use uuid::Uuid;
 
     fn app(ports: Ports) -> Router {
         crate::auth_router(ports.api())
     }
-
-    async fn send(
-        app: Router,
-        method: Method,
-        uri: &str,
-        cookie: Option<&str>,
-        body: Option<Value>,
-    ) -> Response<Body> {
-        let mut builder = Request::builder().method(method).uri(uri);
-        if let Some(cookie) = cookie {
-            builder = builder.header(header::COOKIE, cookie);
-        }
-        let request = match body {
-            Some(body) => builder
-                .header(header::CONTENT_TYPE, "application/json")
-                .body(Body::from(body.to_string())),
-            None => builder.body(Body::empty()),
-        };
-        app.oneshot(request.unwrap()).await.unwrap()
-    }
-
-    async fn body_of(response: Response<Body>) -> Value {
-        let bytes = response.into_body().collect().await.unwrap().to_bytes();
-        serde_json::from_slice(&bytes).unwrap()
-    }
-
-    fn record() -> SessionRecord {
-        SessionRecord {
-            id: SessionId(Uuid::from_u128(2)),
-            user_id: UserId(Uuid::from_u128(1)),
-            created_at: NOW - Duration::days(1),
-            expires_at: NOW + Duration::days(29),
-        }
-    }
-
-    /// Sessão válida; `accepted` define se há termos pendentes.
-    fn authed(accepted: Option<TermsVersions>) -> Ports {
-        let mut ports = Ports::new();
-        ports
-            .sessions
-            .expect_find_active()
-            .withf(|hash, now| hash == "h:tok" && *now == NOW)
-            .returning(|_, _| Ok(Some(record())));
-        ports.sessions.expect_touch().returning(|_, _, _| Ok(()));
-        ports
-            .users
-            .expect_latest_accepted()
-            .returning(move |_| Ok(accepted.clone()));
-        ports
-    }
-
-    const COOKIE: &str = "session=tok";
 
     #[tokio::test]
     async fn ac_20_br_10_session_without_cookie_is_401() {
