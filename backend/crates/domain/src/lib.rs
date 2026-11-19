@@ -2,11 +2,17 @@
 //! Não depende de outras camadas, de runtime assíncrono nem de frameworks.
 
 mod access;
+mod attempt;
 mod email;
+mod ids;
+mod session;
 mod terms;
 
 pub use access::AccessCode;
+pub use attempt::Attempt;
 pub use email::Email;
+pub use ids::{AttemptId, SessionId, UserId};
+pub use session::SessionPolicy;
 pub use terms::{DisplayName, DocumentVersion};
 
 /// Versão da aplicação; garante que nunca seja vazia.
