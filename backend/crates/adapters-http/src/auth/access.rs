@@ -17,6 +17,7 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use utoipa::ToSchema;
 
 use super::label::label;
+use super::version_mismatch;
 use crate::json::ApiJson;
 use crate::{ApiError, AuthApi, ClientIp, Problem, cookie};
 
@@ -126,11 +127,7 @@ fn signup_error(error: SignupError) -> ApiError {
             "Signup Expired",
             "The signup confirmation expired or was already used.",
         ),
-        SignupError::VersionMismatch => ApiError::problem(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "Terms Version Mismatch",
-            "The accepted versions are not the current ones.",
-        ),
+        SignupError::VersionMismatch => version_mismatch(),
         SignupError::InvalidDisplayName => ApiError::problem(
             StatusCode::UNPROCESSABLE_ENTITY,
             "Invalid Display Name",

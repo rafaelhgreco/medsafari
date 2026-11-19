@@ -1,8 +1,5 @@
 //! Cookie de sessão: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`.
 
-// As rotas que usam estas funções chegam nas próximas tarefas; o `allow` sai junto.
-#![allow(dead_code)]
-
 use axum::http::{HeaderMap, HeaderValue, header};
 use time::{OffsetDateTime, UtcOffset, macros::format_description};
 
