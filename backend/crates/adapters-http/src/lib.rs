@@ -1,17 +1,24 @@
 //! Adaptador HTTP: rotas, handlers finos, DTOs, erros problem+json e contrato OpenAPI.
 
+mod client_ip;
+mod cookie;
 mod error;
 mod health;
 mod openapi;
+mod state;
+#[cfg(test)]
+mod test_support;
 
 use std::sync::Arc;
 
 use application::GetHealth;
 use axum::{Router, routing::get};
 
+pub use client_ip::ClientIp;
 pub use error::{ApiError, Problem};
 pub use health::HealthResponse;
 pub use openapi::ApiDoc;
+pub use state::AuthApi;
 
 pub fn router(use_case: Arc<GetHealth>) -> Router {
     Router::new()
