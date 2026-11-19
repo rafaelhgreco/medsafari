@@ -1,17 +1,11 @@
 use std::sync::Arc;
 
 use application::GetHealth;
+
 use axum::{Json, extract::State};
-use serde::Serialize;
-use utoipa::ToSchema;
 
-use crate::error::{ApiError, Problem};
-
-#[derive(Debug, Serialize, ToSchema)]
-pub struct HealthResponse {
-    pub status: String,
-    pub version: String,
-}
+use crate::dtos::*;
+use crate::{ApiError, Problem};
 
 /// Informa o estado e a versão da aplicação.
 #[utoipa::path(
@@ -36,3 +30,7 @@ pub async fn health(
         version: health.version.as_str().to_string(),
     }))
 }
+
+#[cfg(test)]
+#[path = "__tests__/health.controller.test.rs"]
+mod tests;

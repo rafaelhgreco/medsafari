@@ -4,19 +4,15 @@ use utoipa::{
     openapi::security::{ApiKey, ApiKeyValue, SecurityScheme},
 };
 
-use crate::auth::access::{
-    __path_access_request, __path_signup, __path_verify, AcceptedResponse, AccessRequestBody,
-    SignupBody, TermsDto, VerifyBody, VerifyResponse,
+use crate::controllers::{
+    __path_accept_terms, __path_access_request, __path_health, __path_logout, __path_logout_all,
+    __path_record_attempt, __path_session_info, __path_signup, __path_sync_progress, __path_verify,
 };
-use crate::auth::session::{
-    __path_accept_terms, __path_logout, __path_logout_all, __path_session_info, AcceptTermsBody,
-    SessionResponse,
+use crate::dtos::{
+    AcceptTermsBody, AcceptedResponse, AccessRequestBody, AttemptDto, HealthResponse,
+    SessionResponse, SignupBody, SyncBody, SyncResponse, TermsDto, VerifyBody, VerifyResponse,
 };
 use crate::error::Problem;
-use crate::health::{__path_health, HealthResponse};
-use crate::progress::{
-    __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
-};
 
 /// Declara o cookie `session` como esquema de segurança das rotas protegidas.
 struct SessionCookie;
@@ -67,3 +63,7 @@ pub struct ApiDoc;
 pub async fn openapi() -> Json<utoipa::openapi::OpenApi> {
     Json(ApiDoc::openapi())
 }
+
+#[cfg(test)]
+#[path = "__tests__/openapi.test.rs"]
+mod tests;

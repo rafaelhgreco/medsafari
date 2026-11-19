@@ -6,22 +6,14 @@ use std::sync::Arc;
 use application::SessionError;
 use axum::{
     extract::{Request, State},
-    http::StatusCode,
     middleware::Next,
     response::Response,
 };
 
+use crate::error::unauthenticated;
 use crate::{ApiError, AuthApi, cookie};
 
-pub(super) fn unauthenticated() -> ApiError {
-    ApiError::problem(
-        StatusCode::UNAUTHORIZED,
-        "Unauthenticated",
-        "A valid session is required.",
-    )
-}
-
-pub(super) async fn require_session(
+pub(crate) async fn require_session(
     State(api): State<Arc<AuthApi>>,
     mut request: Request,
     next: Next,
@@ -38,3 +30,7 @@ pub(super) async fn require_session(
     request.extensions_mut().insert(principal);
     Ok(next.run(request).await)
 }
+
+#[cfg(test)]
+#[path = "__tests__/require_session.middleware.test.rs"]
+mod tests;
