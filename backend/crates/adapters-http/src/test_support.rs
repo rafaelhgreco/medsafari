@@ -1,8 +1,5 @@
 //! Montagem compartilhada dos testes de rota: portas mockadas ligadas aos casos de uso reais.
 
-// Os testes das rotas chegam nas próximas tarefas; o `allow` sai junto.
-#![allow(dead_code)]
-
 use std::sync::Arc;
 
 use application::{

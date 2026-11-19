@@ -1,9 +1,11 @@
 //! Adaptador HTTP: rotas, handlers finos, DTOs, erros problem+json e contrato OpenAPI.
 
+mod auth;
 mod client_ip;
 mod cookie;
 mod error;
 mod health;
+mod json;
 mod openapi;
 mod state;
 #[cfg(test)]
@@ -14,6 +16,7 @@ use std::sync::Arc;
 use application::GetHealth;
 use axum::{Router, routing::get};
 
+pub use auth::auth_router;
 pub use client_ip::ClientIp;
 pub use error::{ApiError, Problem};
 pub use health::HealthResponse;
