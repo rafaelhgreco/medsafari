@@ -29,4 +29,5 @@ uuid = { workspace = true, features = ["v4"] }
 application = { workspace = true, features = ["mocks"] }
 http-body-util.workspace = true
 serde_json.workspace = true
+testcontainers-modules.workspace = true
 tower.workspace = true

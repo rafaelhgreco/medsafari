@@ -1,10 +1,9 @@
-# Perfil unitário: não precisa de Docker nem de banco. Exclui o adaptador Postgres,
-# que sobe um container. A tarefa do fluxo completo (`auth_flow`) estende os dois
-# filtros; o nextest recusa `binary(...)` enquanto o binário não existe.
+# Perfil unitário: não precisa de Docker nem de banco. Exclui o adaptador Postgres e
+# o fluxo completo (`auth_flow`), que sobem um container.
 [profile.unit]
-default-filter = "not package(adapters-postgres)"
+default-filter = "not (package(adapters-postgres) | binary(auth_flow))"
 
 # Perfil de integração: precisa de um runtime de containers. Com Podman, rode com
 # DOCKER_HOST=unix:///run/user/1000/podman/podman.sock.
 [profile.integration]
-default-filter = "package(adapters-postgres)"
+default-filter = "package(adapters-postgres) | binary(auth_flow)"

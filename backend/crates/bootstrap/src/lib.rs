@@ -9,8 +9,8 @@ use std::sync::Arc;
 use adapters_http::AuthApi;
 use adapters_postgres::{PgPool, PgStore};
 use application::{
-    AcceptTerms, AuthSettings, CompleteSignup, GetHealth, RecordAttempt, RequestAccess,
-    SessionService, SyncProgress, VerifyAccess, VersionError, VersionProvider,
+    AcceptTerms, AuthSettings, CompleteSignup, EmailSender, GetHealth, RecordAttempt,
+    RequestAccess, SessionService, SyncProgress, VerifyAccess, VersionError, VersionProvider,
 };
 use axum::Router;
 use domain::{AppVersion, SessionPolicy};
@@ -35,6 +35,19 @@ impl VersionProvider for CargoVersion {
 
 /// Injeção de dependência manual: adaptadores concretos nos casos de uso.
 pub fn build_router(config: &Config, pool: PgPool) -> Router {
+    let email: Arc<dyn EmailSender> = match config.email {
+        EmailProvider::DevLog => Arc::new(BackgroundEmailSender::new(Arc::new(LogEmailSender))),
+    };
+    build_router_with_email(config, pool, email)
+}
+
+/// Como `build_router`, mas com o remetente de e-mail escolhido por quem chama
+/// (os testes de fluxo completo usam um que captura o link e o código).
+pub fn build_router_with_email(
+    config: &Config,
+    pool: PgPool,
+    email: Arc<dyn EmailSender>,
+) -> Router {
     let get_health = GetHealth::new(Arc::new(CargoVersion));
 
     let store = Arc::new(PgStore::new(pool));
@@ -47,9 +60,6 @@ pub fn build_router(config: &Config, pool: PgPool) -> Router {
             // `Config` já recusa versão em branco, então isto só falha por bug de configuração.
             .expect("configured document versions are valid"),
     );
-    let email = Arc::new(match config.email {
-        EmailProvider::DevLog => BackgroundEmailSender::new(Arc::new(LogEmailSender)),
-    });
     let settings = AuthSettings {
         app_base_url: config.app_base_url.clone(),
         ..AuthSettings::default()
