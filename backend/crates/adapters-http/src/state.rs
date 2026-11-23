@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use application::{
-    AcceptTerms, CompleteSignup, RecordAttempt, RequestAccess, SessionService, SyncProgress,
-    VerifyAccess,
+use application::modules::auth::{
+    AcceptTerms, CompleteSignup, RequestAccess, SessionService, VerifyAccess,
 };
+use application::modules::progress::{RecordAttempt, SyncProgress};
 
 /// Casos de uso expostos pelas rotas de acesso, sessão e progresso.
 pub struct AuthApi {

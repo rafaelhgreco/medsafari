@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use application::Principal;
+use application::modules::auth::Principal;
 use axum::{Extension, Json, extract::State, http::StatusCode};
 
 use crate::error::*;

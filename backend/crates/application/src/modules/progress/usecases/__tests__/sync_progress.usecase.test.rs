@@ -4,8 +4,8 @@ use crate::modules::progress::MockAttemptRepository;
 
 use crate::shared::MockClock;
 
+use domain::modules::auth::{SessionId, UserId};
 use domain::modules::progress::AttemptId;
-use domain::{SessionId, UserId};
 
 use time::{OffsetDateTime, macros::datetime};
 

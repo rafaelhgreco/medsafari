@@ -1,7 +1,7 @@
 use application::modules::progress::AttemptRepository;
 use application::shared::PortError;
 use async_trait::async_trait;
-use domain::UserId;
+use domain::modules::auth::UserId;
 use domain::modules::progress::{Attempt, AttemptId};
 use sqlx::Row;
 use time::OffsetDateTime;

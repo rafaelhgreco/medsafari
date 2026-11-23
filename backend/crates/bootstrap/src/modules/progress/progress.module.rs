@@ -4,7 +4,7 @@ use adapters_postgres::PgStore;
 use application::AuthSettings;
 use application::modules::progress::{RecordAttempt, SyncProgress};
 
-use crate::system_clock::SystemClock;
+use crate::shared::SystemClock;
 
 /// Casos de uso do módulo `progress`, prontos para entrar no `AuthApi`.
 pub(crate) struct ProgressUseCases {

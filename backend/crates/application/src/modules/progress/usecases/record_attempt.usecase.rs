@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use domain::modules::progress::Attempt;
 
-use crate::Principal;
+use crate::modules::auth::Principal;
 use crate::modules::progress::AttemptRepository;
 use crate::modules::progress::ProgressError;
 use crate::shared::Clock;

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use application::GetHealth;
+use application::modules::health::GetHealth;
 use axum::{
     Router,
     middleware::from_fn_with_state,
@@ -10,10 +10,10 @@ use axum::{
 };
 
 use crate::AuthApi;
-use crate::controllers::{
-    accept_terms, access_request, health, logout, logout_all, session_info, signup, verify,
+use crate::modules::auth::{
+    accept_terms, access_request, logout, logout_all, require_session, session_info, signup, verify,
 };
-use crate::middlewares::require_session;
+use crate::modules::health::health;
 use crate::modules::progress::{record_attempt, sync_progress};
 use crate::openapi::openapi;
 

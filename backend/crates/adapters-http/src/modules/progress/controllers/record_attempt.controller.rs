@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use application::Principal;
+use application::modules::auth::Principal;
 use application::modules::progress::RecordOutcome;
 use axum::{Extension, extract::State, http::StatusCode};
 

@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use domain::UserId;
+use domain::modules::auth::UserId;
 use domain::modules::progress::Attempt;
 use time::OffsetDateTime;
 

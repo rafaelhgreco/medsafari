@@ -25,7 +25,7 @@ fn attempt_json(n: u128) -> Value {
     })
 }
 
-fn accepted() -> Option<application::TermsVersions> {
+fn accepted() -> Option<application::modules::auth::TermsVersions> {
     Some(versions("2", "2"))
 }
 

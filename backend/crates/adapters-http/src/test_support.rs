@@ -2,13 +2,16 @@
 
 use std::sync::Arc;
 
-use application::{
-    AcceptTerms, AuthSettings, CompleteSignup, MockAttemptRepository, MockClock, MockEmailSender,
-    MockIdGenerator, MockLoginRequestRepository, MockPendingSignupRepository, MockSecretGenerator,
-    MockSessionRepository, MockTermsPolicy, MockTokenHasher, MockUserRepository, RecordAttempt,
-    RequestAccess, SessionRecord, SessionService, SyncProgress, TermsVersions, VerifyAccess,
+use application::AuthSettings;
+use application::modules::auth::{
+    AcceptTerms, CompleteSignup, MockEmailSender, MockIdGenerator, MockLoginRequestRepository,
+    MockPendingSignupRepository, MockSecretGenerator, MockSessionRepository, MockTermsPolicy,
+    MockTokenHasher, MockUserRepository, RequestAccess, SessionRecord, SessionService,
+    TermsVersions, VerifyAccess,
 };
-use domain::{AccessCode, DocumentVersion, SessionPolicy};
+use application::modules::progress::{MockAttemptRepository, RecordAttempt, SyncProgress};
+use application::shared::MockClock;
+use domain::modules::auth::{AccessCode, DocumentVersion, SessionPolicy};
 use time::{OffsetDateTime, macros::datetime};
 use uuid::Uuid;
 
@@ -17,7 +20,7 @@ use axum::{
     body::Body,
     http::{Method, Request, Response, header},
 };
-use domain::{SessionId, UserId};
+use domain::modules::auth::{SessionId, UserId};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use time::Duration;

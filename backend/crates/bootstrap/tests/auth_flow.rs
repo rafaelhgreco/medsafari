@@ -3,7 +3,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use application::{EmailSender, PortError};
+use application::modules::auth::EmailSender;
+use application::shared::PortError;
 use async_trait::async_trait;
 use axum::{
     Router,
@@ -11,7 +12,7 @@ use axum::{
     http::{Method, Request, Response, StatusCode, header},
 };
 use bootstrap::{Config, build_router_with_email};
-use domain::{AccessCode, Email};
+use domain::modules::auth::{AccessCode, Email};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use testcontainers_modules::{

@@ -55,7 +55,7 @@ async fn sync(ports: Ports, body: Value) -> axum::http::Response<axum::body::Bod
     .await
 }
 
-fn accepted() -> Option<application::TermsVersions> {
+fn accepted() -> Option<application::modules::auth::TermsVersions> {
     Some(versions("2", "2"))
 }
 
