@@ -255,7 +255,18 @@ Limites: 3 envios por 15 minutos e 10 por dia por e-mail; 20 envios por hora por
 
 ## 9. Usar o arquivo `docs/requests.http`
 
-O arquivo traz todas as chamadas prontas. No VS Code, a extensão REST Client (`humao.rest-client`) mostra "Send Request" acima de cada bloco e guarda o cookie da sessão sozinha; o cliente HTTP do JetBrains também lê o formato. Troque os valores entre `<...>` pelo `token` do link e pelo `signup_token` que a API devolveu.
+O arquivo é um roteiro **encadeado** para a extensão REST Client do VS Code (`humao.rest-client`): você clica em "Send Request" de cima para baixo e cada chamada guarda o que as próximas precisam.
+
+| O que | Como o arquivo resolve |
+|---|---|
+| E-mail, nome, versões dos termos, ids de tentativa | variáveis no topo (`@email`, `@termos`, ...): edite lá uma vez |
+| `signup_token` do `verify` | `# @name verifyCode` e `{{verifyCode.response.body.$.signup_token}}`: vai sozinho para o `signup` |
+| Cookie da sessão | `# @name signup` e `Cookie: {{signup.response.headers.Set-Cookie}}`: vai sozinho para todas as chamadas autenticadas |
+| Código de 6 dígitos e token do link | `# @prompt`: um popup pede o valor. Em `APP_ENV=dev` eles só existem no **log da API**, então não dá para encadear |
+
+**Por que o cookie é enviado "na mão".** O cookie `session` é `Secure`, e o REST Client (0.25.1, que usa `tough-cookie` 3.x) não reenvia cookie `Secure` por `http`, nem para `localhost` ou `127.0.0.1`: o cookie "guardado" por ele nunca chegaria à API e todas as rotas autenticadas dariam 401. O arquivo lê o `Set-Cookie` da resposta e o devolve no cabeçalho `Cookie`; a API ignora os atributos extras (`HttpOnly`, `Expires`, ...) e usa só o par `session=...`. (Isto vale só para o REST Client; o `curl` reenvia o cookie normalmente, como no passo 5.)
+
+Se uma variável aparecer literalmente como `{{...}}` na chamada enviada, a chamada que a produz ainda não foi enviada; passe o mouse sobre ela para ver o motivo. O cliente HTTP do JetBrains lê o mesmo formato de requisição, mas usa outra sintaxe para encadear (scripts de resposta), então o roteiro vale para o REST Client.
 
 ## 10. Rodar os testes
 
