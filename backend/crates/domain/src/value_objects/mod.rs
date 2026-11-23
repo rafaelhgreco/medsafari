@@ -1,9 +1,6 @@
 #[path = "access_code.value_object.rs"]
 pub mod access_code_value_object;
 
-#[path = "app_version.value_object.rs"]
-pub mod app_version_value_object;
-
 #[path = "attempt_id.value_object.rs"]
 pub mod attempt_id_value_object;
 
@@ -26,7 +23,6 @@ pub mod session_policy_value_object;
 pub mod user_id_value_object;
 
 pub use access_code_value_object::*;
-pub use app_version_value_object::*;
 pub use attempt_id_value_object::*;
 pub use display_name_value_object::*;
 pub use document_version_value_object::*;

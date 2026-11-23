@@ -5,18 +5,18 @@ use std::sync::Arc;
 use adapters_http::AuthApi;
 use adapters_postgres::{PgPool, PgStore};
 use application::{
-    AcceptTerms, AuthSettings, CompleteSignup, EmailSender, GetHealth, RecordAttempt,
-    RequestAccess, SessionService, SyncProgress, VerifyAccess,
+    AcceptTerms, AuthSettings, CompleteSignup, EmailSender, RecordAttempt, RequestAccess,
+    SessionService, SyncProgress, VerifyAccess,
 };
 use axum::Router;
 use domain::SessionPolicy;
 
 use crate::background_email_sender::BackgroundEmailSender;
-use crate::cargo_version::CargoVersion;
 use crate::config::{Config, EmailProvider};
 use crate::env_terms_policy::EnvTermsPolicy;
 use crate::hmac_hasher::HmacHasher;
 use crate::log_email_sender::LogEmailSender;
+use crate::modules::health::health_use_case;
 use crate::os_id_generator::OsIdGenerator;
 use crate::os_secret_generator::OsSecretGenerator;
 use crate::system_clock::SystemClock;
@@ -36,7 +36,7 @@ pub fn build_router_with_email(
     pool: PgPool,
     email: Arc<dyn EmailSender>,
 ) -> Router {
-    let get_health = GetHealth::new(Arc::new(CargoVersion));
+    let get_health = health_use_case();
 
     let store = Arc::new(PgStore::new(pool));
     let clock = Arc::new(SystemClock);
@@ -100,7 +100,7 @@ pub fn build_router_with_email(
         client_ip_header: config.trusted_ip_header.clone(),
     });
 
-    adapters_http::router(Arc::new(get_health)).merge(adapters_http::auth_router(api))
+    adapters_http::router(get_health).merge(adapters_http::auth_router(api))
 }
 
 #[cfg(test)]

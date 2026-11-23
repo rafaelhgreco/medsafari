@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use domain::AppVersion;
+use domain::modules::health::AppVersion;
 
-use crate::{VersionError, VersionProvider};
+use crate::modules::health::ports::{VersionError, VersionProvider};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HealthStatus {

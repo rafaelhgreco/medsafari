@@ -9,10 +9,10 @@ fn ac_04_br_03_app_version_accepts_non_empty_text() {
 
 #[test]
 fn ac_04_br_03_app_version_rejects_empty_text() {
-    assert_eq!(AppVersion::new(""), Err(DomainError::EmptyVersion));
+    assert_eq!(AppVersion::new(""), Err(HealthError::EmptyVersion));
 }
 
 #[test]
 fn ac_04_br_03_app_version_rejects_blank_text() {
-    assert_eq!(AppVersion::new("   "), Err(DomainError::EmptyVersion));
+    assert_eq!(AppVersion::new("   "), Err(HealthError::EmptyVersion));
 }

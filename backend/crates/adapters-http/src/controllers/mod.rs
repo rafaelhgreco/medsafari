@@ -4,9 +4,6 @@ pub mod accept_terms_controller;
 #[path = "access_request.controller.rs"]
 pub mod access_request_controller;
 
-#[path = "health.controller.rs"]
-pub mod health_controller;
-
 #[path = "logout.controller.rs"]
 pub mod logout_controller;
 
@@ -28,9 +25,9 @@ pub mod sync_progress_controller;
 #[path = "verify_access.controller.rs"]
 pub mod verify_access_controller;
 
+pub(crate) use crate::modules::health::{__path_health, health};
 pub(crate) use accept_terms_controller::*;
 pub(crate) use access_request_controller::*;
-pub(crate) use health_controller::*;
 pub(crate) use logout_all_controller::*;
 pub(crate) use logout_controller::*;
 pub(crate) use record_attempt_controller::*;

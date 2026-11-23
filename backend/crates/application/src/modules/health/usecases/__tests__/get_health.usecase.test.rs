@@ -1,6 +1,6 @@
 use super::*;
-use crate::MockVersionProvider;
-use domain::AppVersion;
+use crate::modules::health::ports::MockVersionProvider;
+use domain::modules::health::AppVersion;
 use std::sync::Arc;
 
 fn use_case_with(provider: MockVersionProvider) -> GetHealth {

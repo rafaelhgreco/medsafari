@@ -4,9 +4,6 @@ pub mod accept_terms_usecase;
 #[path = "complete_signup.usecase.rs"]
 pub mod complete_signup_usecase;
 
-#[path = "get_health.usecase.rs"]
-pub mod get_health_usecase;
-
 #[path = "record_attempt.usecase.rs"]
 pub mod record_attempt_usecase;
 
@@ -24,7 +21,6 @@ pub mod verify_access_usecase;
 
 pub use accept_terms_usecase::*;
 pub use complete_signup_usecase::*;
-pub use get_health_usecase::*;
 pub use record_attempt_usecase::*;
 pub use request_access_usecase::*;
 pub use session_service_usecase::*;

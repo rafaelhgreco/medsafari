@@ -1,7 +1,5 @@
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum DomainError {
-    #[error("application version must not be empty")]
-    EmptyVersion,
     #[error("invalid email address")]
     InvalidEmail,
     #[error("access code must have exactly 6 digits")]

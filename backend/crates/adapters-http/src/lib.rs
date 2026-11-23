@@ -7,6 +7,7 @@ mod dtos;
 mod error;
 mod json;
 mod middlewares;
+pub mod modules;
 mod openapi;
 mod router;
 mod state;

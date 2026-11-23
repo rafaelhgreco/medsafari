@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use application::GetHealth;
+use application::modules::health::GetHealth;
 
 use axum::{Json, extract::State};
 
-use crate::dtos::*;
+use crate::modules::health::dtos::*;
 use crate::{ApiError, Problem};
 
 /// Informa o estado e a versão da aplicação.

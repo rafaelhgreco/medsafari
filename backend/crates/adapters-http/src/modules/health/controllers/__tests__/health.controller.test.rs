@@ -1,6 +1,6 @@
 use crate::router;
 
-use application::{GetHealth, MockVersionProvider, VersionError};
+use application::modules::health::{GetHealth, MockVersionProvider, VersionError};
 
 use axum::{
     Router,
@@ -8,7 +8,7 @@ use axum::{
     http::{Method, Request, Response, StatusCode, header},
 };
 
-use domain::AppVersion;
+use domain::modules::health::AppVersion;
 
 use http_body_util::BodyExt;
 
