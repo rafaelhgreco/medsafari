@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
-use application::{Principal, RecordOutcome};
+use application::Principal;
+use application::modules::progress::RecordOutcome;
 use axum::{Extension, extract::State, http::StatusCode};
 
-use crate::dtos::*;
 use crate::error::*;
 use crate::json::ApiJson;
+use crate::modules::progress::dtos::*;
 use crate::{ApiError, AuthApi, Problem};
 
 /// Registra uma tentativa avulsa do usuário logado.

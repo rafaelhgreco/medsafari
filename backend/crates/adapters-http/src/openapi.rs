@@ -6,13 +6,16 @@ use utoipa::{
 
 use crate::controllers::{
     __path_accept_terms, __path_access_request, __path_health, __path_logout, __path_logout_all,
-    __path_record_attempt, __path_session_info, __path_signup, __path_sync_progress, __path_verify,
+    __path_session_info, __path_signup, __path_verify,
 };
 use crate::dtos::{
-    AcceptTermsBody, AcceptedResponse, AccessRequestBody, AttemptDto, HealthResponse,
-    SessionResponse, SignupBody, SyncBody, SyncResponse, TermsDto, VerifyBody, VerifyResponse,
+    AcceptTermsBody, AcceptedResponse, AccessRequestBody, HealthResponse, SessionResponse,
+    SignupBody, TermsDto, VerifyBody, VerifyResponse,
 };
 use crate::error::Problem;
+use crate::modules::progress::{
+    __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
+};
 
 /// Declara o cookie `session` como esquema de segurança das rotas protegidas.
 struct SessionCookie;

@@ -3,9 +3,11 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use domain::Attempt;
+use domain::modules::progress::Attempt;
 
-use crate::{AttemptRepository, AuthSettings, Clock, PortError, Principal};
+use crate::modules::progress::AttemptRepository;
+use crate::shared::{Clock, PortError};
+use crate::{AuthSettings, Principal};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProgressError {

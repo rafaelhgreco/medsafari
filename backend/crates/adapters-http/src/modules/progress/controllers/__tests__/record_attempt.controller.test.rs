@@ -5,7 +5,7 @@ use axum::{
     http::{Method, StatusCode},
 };
 
-use domain::AttemptId;
+use domain::modules::progress::AttemptId;
 
 use serde_json::{Value, json};
 

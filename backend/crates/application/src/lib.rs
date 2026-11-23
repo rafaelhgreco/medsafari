@@ -10,6 +10,7 @@ mod settings;
 
 // Temporary: removed when the callers import from `modules::<module>` and `shared`.
 pub use modules::health::*;
+pub use modules::progress::*;
 pub use ports::*;
 pub use repositories::*;
 pub use settings::AuthSettings;

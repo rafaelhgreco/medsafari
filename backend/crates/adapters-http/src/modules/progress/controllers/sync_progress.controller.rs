@@ -3,9 +3,9 @@ use std::sync::Arc;
 use application::Principal;
 use axum::{Extension, Json, extract::State, http::StatusCode};
 
-use crate::dtos::*;
 use crate::error::*;
 use crate::json::ApiJson;
+use crate::modules::progress::dtos::*;
 use crate::{ApiError, AuthApi, Problem};
 
 /// Grava as tentativas novas (idempotente por `attempt_id`) e devolve o progresso completo.

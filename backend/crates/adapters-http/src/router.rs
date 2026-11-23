@@ -11,10 +11,10 @@ use axum::{
 
 use crate::AuthApi;
 use crate::controllers::{
-    accept_terms, access_request, health, logout, logout_all, record_attempt, session_info, signup,
-    sync_progress, verify,
+    accept_terms, access_request, health, logout, logout_all, session_info, signup, verify,
 };
 use crate::middlewares::require_session;
+use crate::modules::progress::{record_attempt, sync_progress};
 use crate::openapi::openapi;
 
 pub fn router(use_case: Arc<GetHealth>) -> Router {

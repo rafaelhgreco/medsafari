@@ -1,7 +1,5 @@
 //! Implementações `sqlx` das portas de repositório da `application`; uma por arquivo.
 
-#[path = "attempt.repository.rs"]
-pub mod attempt_repository;
 #[path = "login_request.repository.rs"]
 pub mod login_request_repository;
 #[path = "pending_signup.repository.rs"]

@@ -2,6 +2,7 @@
 
 mod database;
 mod error;
+mod modules;
 mod pg_store;
 pub mod repositories;
 

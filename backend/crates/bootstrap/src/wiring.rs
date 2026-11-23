@@ -5,8 +5,8 @@ use std::sync::Arc;
 use adapters_http::AuthApi;
 use adapters_postgres::{PgPool, PgStore};
 use application::{
-    AcceptTerms, AuthSettings, CompleteSignup, EmailSender, RecordAttempt, RequestAccess,
-    SessionService, SyncProgress, VerifyAccess,
+    AcceptTerms, AuthSettings, CompleteSignup, EmailSender, RequestAccess, SessionService,
+    VerifyAccess,
 };
 use axum::Router;
 use domain::SessionPolicy;
@@ -63,6 +63,7 @@ pub fn build_router_with_email(
         terms.clone(),
         SessionPolicy::default(),
     ));
+    let progress = crate::modules::progress::build(store.clone(), clock.clone(), settings.clone());
     let api = Arc::new(AuthApi {
         request_access: Arc::new(RequestAccess::new(
             store.clone(),
@@ -94,8 +95,8 @@ pub fn build_router_with_email(
             terms.clone(),
         )),
         accept_terms: Arc::new(AcceptTerms::new(store.clone(), clock.clone(), terms)),
-        sync: Arc::new(SyncProgress::new(store.clone(), clock.clone(), settings)),
-        record: Arc::new(RecordAttempt::new(store, clock)),
+        sync: progress.sync,
+        record: progress.record,
         sessions,
         client_ip_header: config.trusted_ip_header.clone(),
     });

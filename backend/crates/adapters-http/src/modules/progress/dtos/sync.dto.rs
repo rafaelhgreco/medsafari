@@ -3,7 +3,7 @@ use utoipa::ToSchema;
 
 use uuid::Uuid;
 
-use crate::dtos::AttemptDto;
+use crate::modules::progress::dtos::AttemptDto;
 
 pub const SCHEMA_VERSION: u32 = 1;
 

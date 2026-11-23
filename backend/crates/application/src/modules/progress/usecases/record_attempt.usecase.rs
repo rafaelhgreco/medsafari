@@ -2,10 +2,12 @@
 
 use std::sync::Arc;
 
-use domain::Attempt;
+use domain::modules::progress::Attempt;
 
-use crate::ProgressError;
-use crate::{AttemptRepository, Clock, Principal};
+use crate::Principal;
+use crate::modules::progress::AttemptRepository;
+use crate::modules::progress::ProgressError;
+use crate::shared::Clock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecordOutcome {

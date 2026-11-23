@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use axum::http::StatusCode;
-use domain::{Attempt, AttemptId};
+use domain::modules::progress::{Attempt, AttemptId};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
 

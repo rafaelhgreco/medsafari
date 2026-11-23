@@ -1,7 +1,7 @@
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::AttemptId;
+use crate::modules::progress::AttemptId;
 
 /// Uma resposta dada a uma questão. O `question_id` não é validado nesta etapa.
 #[derive(Debug, Clone, PartialEq, Eq)]
