@@ -8,9 +8,14 @@ edition.workspace = true
 mocks = ["dep:mockall"]
 
 [dependencies]
+async-trait.workspace = true
 domain.workspace = true
 mockall = { workspace = true, optional = true }
 thiserror.workspace = true
+time.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
 mockall.workspace = true
+time = { workspace = true, features = ["macros"] }
+tokio.workspace = true

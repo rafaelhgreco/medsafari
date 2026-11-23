@@ -1,5 +1,9 @@
-# Perfil de testes unitários: não precisa de Docker nem de banco.
-# Quando existir crates/adapters-postgres, este perfil deve excluir os testes
-# de integração dele com default-filter; o nextest recusa o filtro enquanto o
-# pacote não existe.
+# Perfil unitário: não precisa de Docker nem de banco. Exclui o adaptador Postgres e
+# o fluxo completo (`auth_flow`), que sobem um container.
 [profile.unit]
+default-filter = "not (package(adapters-postgres) | binary(auth_flow))"
+
+# Perfil de integração: precisa de um runtime de containers. Com Podman, rode com
+# DOCKER_HOST=unix:///run/user/1000/podman/podman.sock.
+[profile.integration]
+default-filter = "package(adapters-postgres) | binary(auth_flow)"
