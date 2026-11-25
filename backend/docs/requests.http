@@ -203,3 +203,180 @@ POST {{host}}/api/auth/verify
 Content-Type: application/json
 
 { "nada": true }
+
+###
+# ======================== Módulo 02: perfil, selos e conta ========================
+# Usam a mesma variável sessionCookie do roteiro acima (conta logada).
+
+###
+# Perfil completo, com CRMs, residências e pós-graduações.
+GET {{host}}/api/profile
+Cookie: {{sessionCookie}}
+
+###
+# Universidades (lista de referência) e especialidades.
+GET {{host}}/api/reference/universities?q=sao paulo&limit=5
+Cookie: {{sessionCookie}}
+
+###
+GET {{host}}/api/reference/specialties
+Cookie: {{sessionCookie}}
+
+###
+# Salvar o perfil. Troque university_id por um id da lista acima (ou use foreign_university).
+# O nome fica travado depois que o CRM for verificado.
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "full_name": "Ana Souza",
+  "situation": "estudante",
+  "preparing_residency": false,
+  "foreign_university": "Universidad de Buenos Aires",
+  "admission_year": 2022,
+  "graduation_year": 2028
+}
+
+###
+# Informar um CRM (pode ter vários, de UFs diferentes).
+# @name addCrm
+POST {{host}}/api/profile/crm-registrations
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "number": "12345", "uf": "SP" }
+
+###
+# Enviar a carteira do CRM para a fila de verificação (multipart). Troque o caminho do arquivo.
+# Limite de 5 MB; PDF, JPG ou PNG.
+POST {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+Content-Type: multipart/form-data; boundary=----medsafari
+
+------medsafari
+Content-Disposition: form-data; name="item_type"
+
+crm
+------medsafari
+Content-Disposition: form-data; name="item_id"
+
+{{addCrm.response.body.$.id}}
+------medsafari
+Content-Disposition: form-data; name="file"; filename="carteira.pdf"
+Content-Type: application/pdf
+
+< ./carteira.pdf
+------medsafari--
+
+###
+# Situação de cada item verificável.
+GET {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+
+###
+# E-mail institucional: pede o código (vai para o log da API em dev) e confirma.
+POST {{host}}/api/verifications/institutional-email
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email": "ana@usp.br" }
+
+###
+# @prompt institutionalCode Código de 6 dígitos do e-mail institucional (log da API)
+POST {{host}}/api/verifications/institutional-email/confirm
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email": "ana@usp.br", "code": "{{institutionalCode}}" }
+
+###
+# Selos ativos e selo principal.
+GET {{host}}/api/badges
+Cookie: {{sessionCookie}}
+
+###
+# Prévia de como o autor aparece em cada modo, e troca de modo.
+GET {{host}}/api/privacy/preview
+Cookie: {{sessionCookie}}
+
+###
+# O modo público exige o aceite da versão vigente do termo (PUBLIC_DISPLAY_TERMS_VERSION do .env).
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mode": "publico", "accepted_public_display_terms": "1" }
+
+###
+# Página pública do autor (sem sessão): use o public_id do autor.
+GET {{host}}/api/authors/00000000-0000-0000-0000-000000000000
+
+###
+# Avisos do site.
+GET {{host}}/api/notifications?limit=20
+Cookie: {{sessionCookie}}
+
+###
+# Exportar os dados pessoais (1 por 24 h) e baixar o arquivo (troque o id).
+# @name exportData
+POST {{host}}/api/account/exports
+Cookie: {{sessionCookie}}
+
+###
+GET {{host}}/api/account/exports/{{exportData.response.body.$.id}}/download
+Cookie: {{sessionCookie}}
+
+###
+# Desativar a conta (pausa reversível) e reativar depois de entrar de novo.
+POST {{host}}/api/account/deactivate
+Cookie: {{sessionCookie}}
+
+###
+POST {{host}}/api/account/reactivate
+Cookie: {{loginCookie}}
+
+###
+# Excluir a conta: confirma digitando o e-mail; carência de 30 dias, e entrar de novo cancela.
+GET {{host}}/api/account/deletion-options
+Cookie: {{sessionCookie}}
+
+###
+POST {{host}}/api/account/deletion
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email_confirmation": "{{email}}" }
+
+###
+# ======================== Equipe (conta criada por dev/create-staff.sh) ========================
+# Entre com o e-mail da conta de equipe (passos 1 e 2a) e aponte staffCookie para esse login.
+@staffCookie = {{verifyCode.response.headers.Set-Cookie}}
+
+###
+GET {{host}}/api/staff/verifications
+Cookie: {{staffCookie}}
+
+###
+# Troque o id pelo de um pedido da fila.
+GET {{host}}/api/staff/verifications/00000000-0000-0000-0000-000000000000
+Cookie: {{staffCookie}}
+
+###
+# Aprovar um CRM: precisa do resultado da consulta no portal do CFM.
+POST {{host}}/api/staff/verifications/00000000-0000-0000-0000-000000000000/approve
+Content-Type: application/json
+Cookie: {{staffCookie}}
+
+{ "registry_name": "Ana Souza", "observed_status": "ativa", "rqe_specialties": ["Cardiologia"] }
+
+###
+POST {{host}}/api/staff/verifications/00000000-0000-0000-0000-000000000000/reject
+Content-Type: application/json
+Cookie: {{staffCookie}}
+
+{ "reason": "ilegivel" }
+
+###
+GET {{host}}/api/staff/domain-requests
+Cookie: {{staffCookie}}
