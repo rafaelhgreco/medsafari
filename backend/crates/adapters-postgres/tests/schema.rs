@@ -42,7 +42,7 @@ async fn insert_attempt(
 }
 
 #[tokio::test]
-async fn br_01_migrations_create_every_auth_table() {
+async fn br_01_migrations_create_every_table() {
     let db = test_db().await;
 
     let tables: Vec<String> = sqlx::query_scalar(
@@ -58,10 +58,17 @@ async fn br_01_migrations_create_every_auth_table() {
         [
             "attempts",
             "code_attempt_log",
+            "crm_registrations",
             "login_requests",
+            "medical_specialties",
             "pending_signups",
+            "postgraduates",
+            "profiles",
+            "residencies",
             "sessions",
             "terms_acceptances",
+            "universities",
+            "university_email_domains",
             "users"
         ]
     );
@@ -118,7 +125,12 @@ async fn br_01_applied_migrations_lists_every_file_in_order() {
 
     assert_eq!(
         applied,
-        [(1, "auth".to_string()), (2, "attempts".to_string())]
+        [
+            (1, "auth".to_string()),
+            (2, "attempts".to_string()),
+            (3, "account status".to_string()),
+            (4, "profiles and reference".to_string()),
+        ]
     );
 }
 
@@ -132,6 +144,184 @@ async fn br_01_connect_lazy_does_not_touch_the_network_until_used() {
     )
     .await
     .expect("an unreachable database must fail within 10 seconds");
+
+    assert!(result.is_err());
+}
+
+async fn insert_acceptance(
+    pool: &sqlx::PgPool,
+    user: Uuid,
+    document: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO terms_acceptances (user_id, document, version, accepted_at, ip)
+         VALUES ($1, $2, 'v1', now(), '203.0.113.9')",
+    )
+    .bind(user)
+    .bind(document)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
+#[tokio::test]
+async fn br_35_new_users_are_active_and_not_staff() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+
+    let (status, is_staff, due): (String, bool, Option<time::OffsetDateTime>) =
+        sqlx::query_as("SELECT status, is_staff, deletion_due_at FROM users WHERE id = $1")
+            .bind(user)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+
+    assert_eq!((status.as_str(), is_staff, due), ("ativa", false, None));
+}
+
+#[tokio::test]
+async fn ac_53_br_35_schema_rejects_unknown_account_status() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+
+    let result = sqlx::query("UPDATE users SET status = 'pausada' WHERE id = $1")
+        .bind(user)
+        .execute(&db.pool)
+        .await;
+
+    assert_eq!(
+        result
+            .unwrap_err()
+            .as_database_error()
+            .and_then(|e| e.code())
+            .as_deref(),
+        Some("23514")
+    );
+}
+
+#[tokio::test]
+async fn ac_46_br_29_schema_accepts_public_display_document() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+
+    let result = insert_acceptance(&db.pool, user, "exibicao_publica").await;
+
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn ac_46_br_29_schema_rejects_unknown_document() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+
+    let result = insert_acceptance(&db.pool, user, "outro").await;
+
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn ac_60_br_38_schema_keeps_acceptance_when_user_is_deleted() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+    insert_acceptance(&db.pool, user, "termos").await.unwrap();
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let orphans: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM terms_acceptances WHERE user_id IS NULL")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(orphans, 1);
+}
+
+#[tokio::test]
+async fn ac_01_br_01_schema_profile_defaults_to_hidden_mode_with_a_public_id() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+
+    sqlx::query("INSERT INTO profiles (user_id) VALUES ($1)")
+        .bind(user)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let (mode, locked, public_id): (String, bool, Uuid) = sqlx::query_as(
+        "SELECT display_mode, full_name_locked, public_id FROM profiles WHERE user_id = $1",
+    )
+    .bind(user)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!((mode.as_str(), locked), ("oculto", false));
+    assert_ne!(public_id, user);
+}
+
+#[tokio::test]
+async fn ac_09_br_06_schema_allows_two_crm_registrations_for_one_user_but_not_a_duplicate() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+    let insert = |number: &'static str, uf: &'static str| {
+        let pool = db.pool.clone();
+        async move {
+            sqlx::query("INSERT INTO crm_registrations (user_id, number, uf) VALUES ($1, $2, $3)")
+                .bind(user)
+                .bind(number)
+                .bind(uf)
+                .execute(&pool)
+                .await
+        }
+    };
+
+    assert!(insert("111", "SP").await.is_ok());
+    assert!(insert("222", "RJ").await.is_ok());
+    assert!(is_unique_violation(&insert("111", "SP").await.unwrap_err()));
+}
+
+#[tokio::test]
+async fn br_06_schema_rejects_residency_ending_before_it_starts() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+    let specialty: Uuid = sqlx::query_scalar(
+        "INSERT INTO medical_specialties (name) VALUES ('Cardiologia') RETURNING id",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+
+    let result = sqlx::query(
+        "INSERT INTO residencies (user_id, specialty_id, institution, start_year, end_year, status)
+         VALUES ($1, $2, 'Hospital X', 2024, 2023, 'em_curso')",
+    )
+    .bind(user)
+    .bind(specialty)
+    .execute(&db.pool)
+    .await;
+
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn ac_08_br_05_schema_profile_cannot_have_listed_and_foreign_university() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
+    let university: Uuid =
+        sqlx::query_scalar("INSERT INTO universities (name, uf) VALUES ('USP', 'SP') RETURNING id")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+
+    let result = sqlx::query(
+        "INSERT INTO profiles (user_id, university_id, foreign_university) VALUES ($1, $2, 'Outra')",
+    )
+    .bind(user)
+    .bind(university)
+    .execute(&db.pool)
+    .await;
 
     assert!(result.is_err());
 }
