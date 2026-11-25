@@ -30,6 +30,14 @@ if ! podman container exists "$NAME"; then
   exit 1
 fi
 
+has_column=$(podman exec -i "$NAME" psql -U postgres -tA -v ON_ERROR_STOP=1 -c \
+  "SELECT count(*) FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'is_staff'" 2>/dev/null || echo 0)
+if [ "${has_column:-0}" != "1" ]; then
+  echo "O banco ainda não tem a coluna users.is_staff: as migrações novas não foram aplicadas." >&2
+  echo "Aplique com: cargo run -p bootstrap --bin migrate (ou suba a API, que migra sozinha)." >&2
+  exit 1
+fi
+
 podman exec -i "$NAME" psql -U postgres -v ON_ERROR_STOP=1 -v "email=${email}" <<'SQL'
 INSERT INTO users (id, email, email_verified_at, created_at, is_staff)
 VALUES (gen_random_uuid(), :'email', now(), now(), true)
