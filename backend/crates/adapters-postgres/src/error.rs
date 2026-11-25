@@ -1,4 +1,4 @@
-use application::PortError;
+use application::shared::PortError;
 
 /// Converte um erro do sqlx na falha genérica de infraestrutura da `application`.
 pub(crate) fn infra(error: sqlx::Error) -> PortError {

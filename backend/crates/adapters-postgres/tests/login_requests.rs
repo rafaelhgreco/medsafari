@@ -1,10 +1,10 @@
 mod support;
 
 use adapters_postgres::PgStore;
-use application::{
+use application::modules::auth::{
     CodeOutcome, ConsumeOutcome, LoginRequestRepository, NewLoginRequest, PendingSignupRepository,
 };
-use domain::Email;
+use domain::modules::auth::Email;
 use support::test_db;
 use time::{Duration, OffsetDateTime, macros::datetime};
 use uuid::Uuid;
@@ -35,7 +35,7 @@ fn request(
 async fn insert_request(
     store: &PgStore,
     request: NewLoginRequest,
-) -> Result<(), application::PortError> {
+) -> Result<(), application::shared::PortError> {
     LoginRequestRepository::insert(store, request).await
 }
 

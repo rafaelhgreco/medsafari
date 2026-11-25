@@ -1,8 +1,10 @@
 mod support;
 
 use adapters_postgres::PgStore;
-use application::{AttemptRepository, NewUser, UserRepository};
-use domain::{Attempt, AttemptId, Email, UserId};
+use application::modules::auth::{NewUser, UserRepository};
+use application::modules::progress::AttemptRepository;
+use domain::modules::auth::{Email, UserId};
+use domain::modules::progress::{Attempt, AttemptId};
 use support::{TestDb, test_db};
 use time::{Duration, OffsetDateTime, macros::datetime};
 use uuid::Uuid;

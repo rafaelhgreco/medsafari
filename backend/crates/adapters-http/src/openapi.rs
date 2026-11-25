@@ -4,15 +4,16 @@ use utoipa::{
     openapi::security::{ApiKey, ApiKeyValue, SecurityScheme},
 };
 
-use crate::controllers::{
-    __path_accept_terms, __path_access_request, __path_health, __path_logout, __path_logout_all,
-    __path_record_attempt, __path_session_info, __path_signup, __path_sync_progress, __path_verify,
-};
-use crate::dtos::{
-    AcceptTermsBody, AcceptedResponse, AccessRequestBody, AttemptDto, HealthResponse,
-    SessionResponse, SignupBody, SyncBody, SyncResponse, TermsDto, VerifyBody, VerifyResponse,
-};
 use crate::error::Problem;
+use crate::modules::auth::{
+    __path_accept_terms, __path_access_request, __path_logout, __path_logout_all,
+    __path_session_info, __path_signup, __path_verify, AcceptTermsBody, AcceptedResponse,
+    AccessRequestBody, SessionResponse, SignupBody, TermsDto, VerifyBody, VerifyResponse,
+};
+use crate::modules::health::{__path_health, HealthResponse};
+use crate::modules::progress::{
+    __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
+};
 
 /// Declara o cookie `session` como esquema de segurança das rotas protegidas.
 struct SessionCookie;

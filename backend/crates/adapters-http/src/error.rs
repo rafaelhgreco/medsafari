@@ -1,4 +1,6 @@
-use application::{GetHealthError, ProgressError, SessionError};
+use application::modules::auth::SessionError;
+use application::modules::health::GetHealthError;
+use application::modules::progress::ProgressError;
 use axum::{
     Json,
     http::{StatusCode, header},

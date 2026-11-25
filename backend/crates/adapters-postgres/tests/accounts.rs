@@ -1,11 +1,11 @@
 mod support;
 
 use adapters_postgres::PgStore;
-use application::{
+use application::modules::auth::{
     Acceptance, Document, NewSession, NewUser, SessionRepository, TermsVersions, User,
     UserRepository,
 };
-use domain::{DocumentVersion, Email, SessionId, UserId};
+use domain::modules::auth::{DocumentVersion, Email, SessionId, UserId};
 use support::{TestDb, test_db};
 use time::{Duration, OffsetDateTime, macros::datetime};
 use uuid::Uuid;
