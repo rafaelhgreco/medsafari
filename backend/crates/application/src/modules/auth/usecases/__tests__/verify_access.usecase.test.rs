@@ -4,7 +4,7 @@ use crate::modules::auth::{
     MockSessionRepository, MockTermsPolicy, MockTokenHasher, MockUserRepository, User,
 };
 use crate::shared::MockClock;
-use domain::modules::auth::{DocumentVersion, Email, SessionPolicy, UserId};
+use domain::modules::auth::{AccountStatus, DocumentVersion, Email, SessionPolicy, UserId};
 use time::{Duration, macros::datetime};
 use uuid::Uuid;
 
@@ -47,10 +47,17 @@ impl Mocks {
     }
 
     /// Conta existente e sessão emitida.
-    fn with_existing_user(mut self) -> Self {
+    fn with_existing_user(self) -> Self {
+        self.with_existing_user_in(AccountStatus::Ativa)
+    }
+
+    fn with_existing_user_in(mut self, status: AccountStatus) -> Self {
         self.users
             .expect_find_by_email()
             .returning(|_| Ok(Some(user())));
+        self.users
+            .expect_find_account_status()
+            .returning(move |_| Ok(Some(status)));
         self.sessions.expect_insert().returning(|_| Ok(()));
         self
     }
@@ -322,4 +329,59 @@ async fn ac_15_br_21_unknown_email_returns_terms_required_without_creating_user(
             terms: versions(),
         }
     );
+}
+
+fn token_ok(mocks: &mut Mocks) {
+    mocks
+        .requests
+        .expect_consume_by_token()
+        .returning(|_, _| Ok(ConsumeOutcome::Consumed(email())));
+}
+
+#[tokio::test]
+async fn ac_58_br_37_verify_cancels_scheduled_deletion() {
+    let mut mocks = Mocks::new().with_existing_user_in(AccountStatus::ExclusaoAgendada);
+    token_ok(&mut mocks);
+    mocks
+        .users
+        .expect_cancel_scheduled_deletion()
+        .withf(|id| *id == UserId(Uuid::from_u128(1)))
+        .times(1)
+        .returning(|_| Ok(()));
+
+    let outcome = mocks
+        .service()
+        .execute(Credential::Token("tok".into()), "1.2.3.4", "Chrome")
+        .await
+        .unwrap();
+
+    assert!(matches!(outcome, VerifyOutcome::Authenticated(_)));
+}
+
+#[tokio::test]
+async fn br_35_verify_refuses_suspended_account() {
+    let mut mocks = Mocks::new().with_existing_user_in(AccountStatus::Suspensa);
+    token_ok(&mut mocks);
+
+    let result = mocks
+        .service()
+        .execute(Credential::Token("tok".into()), "1.2.3.4", "Chrome")
+        .await;
+
+    assert!(matches!(result, Err(VerifyError::AccountSuspended)));
+}
+
+#[tokio::test]
+async fn ac_55_br_36_verify_keeps_deactivated_account_and_issues_session() {
+    let mut mocks = Mocks::new().with_existing_user_in(AccountStatus::Desativada);
+    token_ok(&mut mocks);
+    mocks.users.expect_cancel_scheduled_deletion().never();
+
+    let outcome = mocks
+        .service()
+        .execute(Credential::Token("tok".into()), "1.2.3.4", "Chrome")
+        .await
+        .unwrap();
+
+    assert!(matches!(outcome, VerifyOutcome::Authenticated(_)));
 }

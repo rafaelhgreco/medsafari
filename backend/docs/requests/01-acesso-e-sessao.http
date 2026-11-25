@@ -1,47 +1,25 @@
-# MedSafari backend: roteiro encadeado para o REST Client (VS Code, extensão humao.rest-client).
+# Fluxo 1: acesso, sessão e progresso (módulo 01)
 #
-# Como usar
-#   1. Suba o Postgres e a API (docs/subir-e-testar-o-backend.md) com APP_ENV=dev.
-#   2. Clique em "Send Request" nos blocos, DE CIMA PARA BAIXO. Cada chamada guarda o que as
-#      próximas precisam; você não copia mais token nenhum, exceto o que só existe no log da API.
-#   3. O que NÃO dá para encadear: o código de 6 dígitos e o token do link, porque em dev o
-#      "e-mail" vai só para o log da API. Esses dois são pedidos num popup (# @prompt): copie do log.
+#   Suba o Postgres e a API (docs/subir-e-testar-o-backend.md) com APP_ENV=dev.
+#   Clique em "Send Request" nos blocos, de cima para baixo.
+#   O código de 6 dígitos e o token do link só existem no log da API: o arquivo os pede num popup.
 #
-# O que fica guardado automaticamente (request variables, `# @name`)
-#   verifyCode  -> signup_token   (usado no cadastro)
-#   signup      -> cookie da sessão da conta nova
-#   verifyLink  -> cookie da sessão do login seguinte
-#
-# Por que o cookie é enviado "na mão" (cabeçalho Cookie)
-#   O cookie `session` é Secure. O REST Client não reenvia cookie Secure por http, nem para
-#   localhost, então o cookie guardado por ele nunca chegaria à API. Aqui lemos o Set-Cookie da
-#   resposta e o devolvemos no cabeçalho Cookie. A API ignora os atributos extras (HttpOnly,
-#   Expires...) e usa só o par `session=...`.
-#
-# Se uma variável aparecer como texto entre chaves duplas na chamada enviada, a chamada que a produz
-# ainda não foi enviada (passe o mouse sobre a variável para ver o motivo).
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
 
 @host = http://127.0.0.1:3000
 @email = tete@exemplo.com
 @displayName = Rafael
-@deviceId = 8f1d2c3e-0000-4000-8000-000000000001
 
 # Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
 @termos = 1
 @privacidade = 1
 
-# IDs fixos de tentativa: repetir o envio não duplica nada (idempotência por attempt_id).
-@attemptA = 11111111-1111-4111-8111-111111111111
-@attemptB = 22222222-2222-4222-8222-222222222222
-@attemptC = 33333333-3333-4333-8333-333333333333
-
 ###
-# Saúde da API
-GET {{host}}/api/health
-
-###
+# ---- Entrar (conta nova) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
 # 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
-#    Em APP_ENV=dev o link e o código aparecem no LOG da API (linha "dev email: access link and code").
 # @name requestAccess
 POST {{host}}/api/auth/access-requests
 Content-Type: application/json
@@ -49,9 +27,9 @@ Content-Type: application/json
 { "email": "{{email}}" }
 
 ###
-# 2a. Confirmar pelo CÓDIGO. Um popup pede os 6 dígitos: copie de code="..." no log da API.
-#     Resposta para e-mail novo: {"status":"terms_required","signup_token":"...","terms":{...}}.
-#     Resposta para e-mail com conta: {"status":"authenticated"} e a sessão já nasce aqui (pule o passo 3).
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
 # @name verifyCode
 # @prompt code Código de 6 dígitos (copie de code="..." no log da API)
 POST {{host}}/api/auth/verify
@@ -60,8 +38,7 @@ Content-Type: application/json
 { "email": "{{email}}", "code": "{{code}}" }
 
 ###
-# 3. Concluir o cadastro (só quando o passo 2a respondeu terms_required).
-#    O signup_token vem sozinho da resposta do verifyCode.
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
 @signupToken = {{verifyCode.response.body.$.signup_token}}
 
 # @name signup
@@ -75,14 +52,25 @@ Content-Type: application/json
 }
 
 ###
-# A partir daqui as chamadas usam a variável sessionCookie, que aponta para o cookie da conta nova
-# (resposta do signup). Se você entrou por login em vez de cadastro (a conta já existia e o passo 2a
-# respondeu authenticated), faça a última linha abaixo apontar para cookieLogin em vez de cookieCadastro.
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
 @cookieCadastro = {{signup.response.headers.Set-Cookie}}
 @cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
 @sessionCookie = {{cookieCadastro}}
 
-# Sessão atual (e-mail, nome e se há termos novos pendentes)
+@deviceId = 8f1d2c3e-0000-4000-8000-000000000001
+
+# IDs fixos de tentativa: repetir o envio não duplica nada (idempotência por attempt_id).
+@attemptA = 11111111-1111-4111-8111-111111111111
+@attemptB = 22222222-2222-4222-8222-222222222222
+@attemptC = 33333333-3333-4333-8333-333333333333
+
+###
+# Saúde da API
+GET {{host}}/api/health
+
+###
+# Sessão atual (e-mail, nome, termos pendentes, estado da conta e se é equipe)
 GET {{host}}/api/auth/session
 Cookie: {{sessionCookie}}
 
@@ -98,20 +86,8 @@ Cookie: {{sessionCookie}}
   "schema_version": 1,
   "device_id": "{{deviceId}}",
   "attempts": [
-    {
-      "attempt_id": "{{attemptA}}",
-      "question_id": "q-1",
-      "selected_option": "C",
-      "is_correct": true,
-      "answered_at": "2026-11-15T12:34:56Z"
-    },
-    {
-      "attempt_id": "{{attemptB}}",
-      "question_id": "q-2",
-      "selected_option": "A",
-      "is_correct": false,
-      "answered_at": "2026-11-15T12:40:00Z"
-    }
+    { "attempt_id": "{{attemptA}}", "question_id": "q-1", "selected_option": "C", "is_correct": true, "answered_at": "2026-11-15T12:34:56Z" },
+    { "attempt_id": "{{attemptB}}", "question_id": "q-2", "selected_option": "A", "is_correct": false, "answered_at": "2026-11-15T12:40:00Z" }
   ]
 }
 
@@ -153,9 +129,8 @@ GET {{host}}/api/auth/session
 Cookie: {{sessionCookie}}
 
 ###
-# 4. Entrar de novo (agora a conta existe). Envie o passo 1 (requestAccess) outra vez e, em seguida,
-#    use o TOKEN DO LINK: um popup pede o valor depois de token= no log da API.
-#    (Também dá para repetir o passo 2a com o código novo.)
+# Entrar de novo (agora a conta existe). Envie "1. Pedir acesso" outra vez e, em seguida, use o TOKEN DO LINK:
+# um popup pede o valor depois de token= no log da API.
 # @name verifyLink
 # @prompt linkToken Token do link (valor depois de token= no log da API, sem aspas)
 POST {{host}}/api/auth/verify
@@ -164,7 +139,6 @@ Content-Type: application/json
 { "token": "{{linkToken}}" }
 
 ###
-# Cookie do login que acabou de acontecer.
 @loginCookie = {{verifyLink.response.headers.Set-Cookie}}
 
 GET {{host}}/api/auth/session
@@ -186,8 +160,7 @@ Content-Type: application/json
 { "email": "nao-e-email" }
 
 ###
-# Código errado: 422 "Invalid Code" com attempts_remaining (o 5º erro invalida o pedido).
-# Peça acesso (passo 1) antes.
+# Código errado: 422 "Invalid Code" com attempts_remaining (o 5º erro invalida o pedido). Peça acesso antes.
 POST {{host}}/api/auth/verify
 Content-Type: application/json
 

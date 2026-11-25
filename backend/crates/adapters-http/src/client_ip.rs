@@ -33,19 +33,30 @@ pub(crate) fn resolve(
     }
 }
 
-impl FromRequestParts<Arc<AuthApi>> for ClientIp {
+/// Estados de API que sabem qual cabeçalho de proxy confiável carrega o IP do cliente.
+pub trait ClientIpSource {
+    fn client_ip_header(&self) -> Option<&str>;
+}
+
+impl ClientIpSource for AuthApi {
+    fn client_ip_header(&self) -> Option<&str> {
+        self.client_ip_header.as_deref()
+    }
+}
+
+impl<S: ClientIpSource + Send + Sync + 'static> FromRequestParts<Arc<S>> for ClientIp {
     type Rejection = Infallible;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &Arc<AuthApi>,
+        state: &Arc<S>,
     ) -> Result<Self, Self::Rejection> {
         let socket = parts
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
             .map(|info| info.0);
         Ok(Self(resolve(
-            state.client_ip_header.as_deref(),
+            state.client_ip_header(),
             &parts.headers,
             socket,
         )))

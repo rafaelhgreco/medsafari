@@ -73,7 +73,7 @@ fn ac_01_br_02_malformed_dotenv_is_a_config_error() {
 fn ac_01_br_13_config_can_be_built_from_dotenv_content() {
     let content = "DATABASE_URL=postgres://u:p@127.0.0.1:5432/db\n\
                    AUTH_SECRET=0123456789abcdef0123456789abcdef\n\
-                   TERMS_VERSION=2\nPRIVACY_VERSION=3\nAPP_ENV=dev\nLISTEN_ADDR=127.0.0.1:3100\n";
+                   TERMS_VERSION=2\nPRIVACY_VERSION=3\nPUBLIC_DISPLAY_TERMS_VERSION=5\nAPP_ENV=dev\nLISTEN_ADDR=127.0.0.1:3100\n";
     let env = Env::from_reader(content.as_bytes()).unwrap();
 
     let config = Config::from_lookup(|key| env.lookup_with(key, no_process_env)).unwrap();

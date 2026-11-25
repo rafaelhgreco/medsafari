@@ -1,0 +1,115 @@
+# Fluxo 5: avisos, exportação, desativação e exclusão da conta
+#
+#   Conta desativada só consulta a sessão, sai e reativa (POST /api/account/reactivate); o resto dá 403.
+#   Excluir tem carência de 30 dias e entrar de novo cancela; a rotina `jobs execute-deletions` apaga depois.
+#   Em dev os e-mails da conta vão para o log da API.
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
+
+@host = http://127.0.0.1:3000
+@email = conta@exemplo.com
+@displayName = Rafael
+
+# Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
+@termos = 1
+@privacidade = 1
+
+###
+# ---- Entrar (a conta) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
+# 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
+# @name requestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
+# @name verifyCode
+# @prompt code Código de 6 dígitos (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "{{code}}" }
+
+###
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
+@signupToken = {{verifyCode.response.body.$.signup_token}}
+
+# @name signup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{signupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "{{displayName}}"
+}
+
+###
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
+@cookieCadastro = {{signup.response.headers.Set-Cookie}}
+@cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
+@sessionCookie = {{cookieCadastro}}
+
+###
+# Avisos do site, do mais novo para o mais antigo (limite padrão 20, máximo 100).
+# @name notifications
+GET {{host}}/api/notifications?limit=20
+Cookie: {{sessionCookie}}
+
+###
+# Marcar o primeiro aviso como lido: 204 (404 se não for seu).
+POST {{host}}/api/notifications/{{notifications.response.body.$[0].id}}/read
+Cookie: {{sessionCookie}}
+
+###
+# ---- Exportação dos dados pessoais (LGPD) ----
+# Um pedido por 24 horas (429 no segundo). O link vale 7 dias e só o dono, logado, baixa.
+
+###
+# @name exportData
+POST {{host}}/api/account/exports
+Cookie: {{sessionCookie}}
+
+###
+GET {{host}}/api/account/exports/{{exportData.response.body.$.id}}/download
+Cookie: {{sessionCookie}}
+
+###
+# ---- Desativar (pausa reversível) ----
+
+###
+# Encerra todas as sessões; a página pública sai do ar e os dados ficam guardados.
+POST {{host}}/api/account/deactivate
+Cookie: {{sessionCookie}}
+
+###
+# Entre de novo (passos de entrar, no topo) e reative com a NOVA sessão:
+POST {{host}}/api/account/reactivate
+Cookie: {{cookieLogin}}
+
+###
+# ---- Excluir a conta ----
+
+###
+# O que a tela de exclusão oferece antes de apagar: exportar, desativar e Minhas questões.
+GET {{host}}/api/account/deletion-options
+Cookie: {{sessionCookie}}
+
+###
+# Confirma digitando o próprio e-mail: 202 com a data da exclusão. 422 se o e-mail for outro.
+POST {{host}}/api/account/deletion
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email_confirmation": "{{email}}" }
+
+###
+# Para cancelar: entre de novo antes da data (os passos de entrar, no topo).

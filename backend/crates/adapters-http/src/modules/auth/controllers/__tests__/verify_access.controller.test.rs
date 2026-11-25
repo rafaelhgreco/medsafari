@@ -8,7 +8,7 @@ use axum::{
     http::{Method, Request, Response, StatusCode, header},
 };
 
-use domain::modules::auth::{Email, UserId};
+use domain::modules::auth::{AccountStatus, Email, UserId};
 
 use http_body_util::BodyExt;
 
@@ -82,11 +82,19 @@ fn code_ports(outcome: CodeOutcome) -> Ports {
     ports
 }
 
-fn existing_user(mut ports: Ports) -> Ports {
+fn existing_user(ports: Ports) -> Ports {
+    existing_user_in(ports, AccountStatus::Ativa)
+}
+
+fn existing_user_in(mut ports: Ports, status: AccountStatus) -> Ports {
     ports
         .users
         .expect_find_by_email()
         .returning(|_| Ok(Some(user())));
+    ports
+        .users
+        .expect_find_account_status()
+        .returning(move |_| Ok(Some(status)));
     ports.sessions.expect_insert().returning(|_| Ok(()));
     ports
 }
@@ -252,4 +260,19 @@ async fn ac_08_br_06_verify_without_credential_is_422() {
 
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     }
+}
+
+#[tokio::test]
+async fn br_35_verify_for_a_suspended_account_is_403_without_cookie() {
+    let mut ports = existing_user_in(Ports::new(), AccountStatus::Suspensa);
+    ports
+        .requests
+        .expect_consume_by_token()
+        .returning(|_, _| Ok(ConsumeOutcome::Consumed(email())));
+
+    let response = post(app(ports), "/api/auth/verify", json!({"token": "t"})).await;
+
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert!(response.headers().get(header::SET_COOKIE).is_none());
+    assert_eq!(content_type(&response), "application/problem+json");
 }

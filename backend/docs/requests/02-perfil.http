@@ -1,0 +1,183 @@
+# Fluxo 2: perfil acadêmico (módulo 02)
+#
+#   Entrar, ver as listas de referência, salvar o perfil e informar CRMs, residências e pós-graduações.
+#   Conta desativada recebe 403 em todas estas rotas (reative em 05-conta.http).
+#   O nome completo fica travado depois que o CRM é verificado (409 ao tentar mudar).
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
+
+@host = http://127.0.0.1:3000
+@email = perfil@exemplo.com
+@displayName = Rafael
+
+# Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
+@termos = 1
+@privacidade = 1
+
+###
+# ---- Entrar (a conta) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
+# 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
+# @name requestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
+# @name verifyCode
+# @prompt code Código de 6 dígitos (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "{{code}}" }
+
+###
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
+@signupToken = {{verifyCode.response.body.$.signup_token}}
+
+# @name signup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{signupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "{{displayName}}"
+}
+
+###
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
+@cookieCadastro = {{signup.response.headers.Set-Cookie}}
+@cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
+@sessionCookie = {{cookieCadastro}}
+
+###
+# Perfil completo, com CRMs, residências e pós-graduações. "complete" diz se já dá para criar questões.
+GET {{host}}/api/profile
+Cookie: {{sessionCookie}}
+
+###
+# Universidades da lista de referência (a busca ignora acentos e maiúsculas; limite padrão 10, máximo 50).
+# @name universities
+GET {{host}}/api/reference/universities?q=paulo&limit=5
+Cookie: {{sessionCookie}}
+
+###
+# @name specialties
+GET {{host}}/api/reference/specialties
+Cookie: {{sessionCookie}}
+
+###
+# Salvar o perfil com universidade da lista: o id vem sozinho da primeira busca acima.
+@universityId = {{universities.response.body.$[0].id}}
+@specialtyId = {{specialties.response.body.$[0].id}}
+
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "full_name": "Ana Souza",
+  "situation": "medico",
+  "preparing_residency": false,
+  "university_id": "{{universityId}}",
+  "admission_year": 2014,
+  "graduation_year": 2020,
+  "bio": "Médica interessada em cardiologia.",
+  "lattes_url": "http://lattes.cnpq.br/1234567890"
+}
+
+###
+# Universidade estrangeira em texto livre (use university_id OU foreign_university, nunca os dois: 422).
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "full_name": "Ana Souza",
+  "situation": "estudante",
+  "foreign_university": "Universidad de Buenos Aires",
+  "graduation_year": 2028
+}
+
+###
+# Informar um CRM (pode ter vários, de UFs diferentes). 409 se repetir o mesmo número e UF.
+# @name addCrm
+POST {{host}}/api/profile/crm-registrations
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "number": "12345", "uf": "SP" }
+
+###
+# Remover o CRM informado: 204 (404 se já foi removido).
+DELETE {{host}}/api/profile/crm-registrations/{{addCrm.response.body.$.id}}
+Cookie: {{sessionCookie}}
+
+###
+# Informar uma residência (em curso ou concluída). A especialidade vem da lista de referência.
+# @name addResidency
+POST {{host}}/api/profile/residencies
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "specialty_id": "{{specialtyId}}",
+  "institution": "Hospital das Clínicas",
+  "start_year": 2021,
+  "end_year": 2024,
+  "status": "em_curso"
+}
+
+###
+DELETE {{host}}/api/profile/residencies/{{addResidency.response.body.$.id}}
+Cookie: {{sessionCookie}}
+
+###
+# Informar uma pós-graduação: só a concluída e da área da saúde gera selo (a equipe confere).
+# @name addPostgraduate
+POST {{host}}/api/profile/postgraduates
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "kind": "mestrado",
+  "area": "Cardiologia",
+  "institution": "USP",
+  "year": 2023,
+  "status": "concluida"
+}
+
+###
+DELETE {{host}}/api/profile/postgraduates/{{addPostgraduate.response.body.$.id}}
+Cookie: {{sessionCookie}}
+
+###
+# ---- Casos de erro ----
+
+###
+# Nome com mais de 120 caracteres: 422.
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "full_name": "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "situation": "estudante" }
+
+###
+# Lattes de outro site: 422.
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "full_name": "Ana Souza", "situation": "estudante", "lattes_url": "https://exemplo.com/cv" }
+
+###
+# Sem sessão: 401.
+GET {{host}}/api/profile

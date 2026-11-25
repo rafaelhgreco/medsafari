@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use domain::modules::auth::{AccessCode, Email};
+use domain::modules::auth::{AccessCode, AccountStatus, Email};
 use time::{Duration, OffsetDateTime};
 
 use crate::AuthSettings;
@@ -44,6 +44,8 @@ pub enum VerifyError {
     InvalidEmail,
     #[error("too many code attempts from this address")]
     TooManyAttempts,
+    #[error("the account is suspended")]
+    AccountSuspended,
     #[error(transparent)]
     Infra(#[from] PortError),
 }
@@ -153,6 +155,13 @@ impl VerifyAccess {
         label: &str,
     ) -> Result<VerifyOutcome, VerifyError> {
         if let Some(user) = self.users.find_by_email(&email).await? {
+            match self.users.find_account_status(user.id).await? {
+                Some(AccountStatus::Suspensa) => return Err(VerifyError::AccountSuspended),
+                Some(AccountStatus::ExclusaoAgendada) => {
+                    self.users.cancel_scheduled_deletion(user.id).await?;
+                }
+                _ => {}
+            }
             let session = self.sessions.issue(user.id, label).await?;
             return Ok(VerifyOutcome::Authenticated(session));
         }

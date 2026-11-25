@@ -116,3 +116,19 @@ async fn ac_21_br_11_authenticated_request_renews_the_session() {
 
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 }
+
+#[tokio::test]
+async fn ac_20_br_10_the_middleware_needs_only_the_session_service() {
+    use axum::{middleware::from_fn_with_state, routing::get};
+    let sessions = Ports::new().api().sessions.clone();
+    let app = Router::new()
+        .route("/probe", get(|| async { "ok" }))
+        .layer(from_fn_with_state(
+            sessions,
+            crate::modules::auth::require_session,
+        ));
+
+    let response = send(app, Method::GET, "/probe", None, None).await;
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}

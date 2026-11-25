@@ -1,0 +1,112 @@
+# Fluxo 4: selos e privacidade de exibição
+#
+#   Ver os selos ativos, a prévia de como o autor aparece e trocar o modo de exibição.
+#   Os selos nascem das aprovações da equipe (06-equipe.http); sem verificação aprovada não há selo.
+#   O modo público exige o aceite da versão vigente do termo (PUBLIC_DISPLAY_TERMS_VERSION do .env).
+#   O número do CRM nunca aparece, em nenhum modo.
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
+
+@host = http://127.0.0.1:3000
+@email = privacidade@exemplo.com
+@displayName = Rafael
+
+# Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
+@termos = 1
+@privacidade = 1
+
+###
+# ---- Entrar (a conta) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
+# 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
+# @name requestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
+# @name verifyCode
+# @prompt code Código de 6 dígitos (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "{{code}}" }
+
+###
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
+@signupToken = {{verifyCode.response.body.$.signup_token}}
+
+# @name signup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{signupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "{{displayName}}"
+}
+
+###
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
+@cookieCadastro = {{signup.response.headers.Set-Cookie}}
+@cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
+@sessionCookie = {{cookieCadastro}}
+
+###
+# Selos ativos e o selo principal (Doutor, Mestre, Especialista, Residente, Médico, Estudante, nessa ordem).
+GET {{host}}/api/badges
+Cookie: {{sessionCookie}}
+
+###
+# Prévia dos dois modos e o public_id da página pública (nulo até o perfil existir).
+# @name preview
+GET {{host}}/api/privacy/preview
+Cookie: {{sessionCookie}}
+
+###
+# Modo público SEM o aceite: 422 "Consent Required".
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mode": "publico" }
+
+###
+# Modo público com o aceite da versão vigente do termo: 204.
+@publicDisplayTerms = 1
+
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mode": "publico", "accepted_public_display_terms": "{{publicDisplayTerms}}" }
+
+###
+# Página pública do autor (SEM sessão). 404 se o modo for oculto, a conta estiver desativada ou excluída.
+# Rode a prévia de novo depois de salvar o modo para o public_id existir.
+@publicId = {{preview.response.body.$.public_id}}
+
+GET {{host}}/api/authors/{{publicId}}
+
+###
+# Voltar ao modo oculto (padrão): vale na hora para todas as questões. 204.
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mode": "oculto" }
+
+###
+# Modo desconhecido: 422.
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mode": "amigos" }

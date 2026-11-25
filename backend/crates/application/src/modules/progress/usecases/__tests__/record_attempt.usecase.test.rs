@@ -1,4 +1,5 @@
 use super::*;
+use domain::modules::auth::AccountStatus;
 
 use crate::modules::progress::MockAttemptRepository;
 
@@ -22,6 +23,8 @@ fn principal(terms_pending: bool) -> Principal {
         user_id: user_id(),
         session_id: SessionId(Uuid::from_u128(2)),
         terms_pending,
+        account_status: AccountStatus::Ativa,
+        is_staff: false,
     }
 }
 

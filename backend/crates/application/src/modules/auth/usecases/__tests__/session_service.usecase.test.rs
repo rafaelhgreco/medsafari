@@ -5,6 +5,7 @@ use crate::modules::auth::{
 };
 use crate::shared::MockClock;
 use domain::modules::auth::DocumentVersion;
+use domain::modules::auth::{AccountStatus, SessionId};
 use time::{Duration, macros::datetime};
 use uuid::Uuid;
 
@@ -72,6 +73,8 @@ fn record(created_at: OffsetDateTime, expires_at: OffsetDateTime) -> SessionReco
         user_id: user_id(),
         created_at,
         expires_at,
+        account_status: AccountStatus::Ativa,
+        is_staff: false,
     }
 }
 
@@ -80,6 +83,8 @@ fn principal(terms_pending: bool) -> Principal {
         user_id: user_id(),
         session_id: session_id(),
         terms_pending,
+        account_status: AccountStatus::Ativa,
+        is_staff: false,
     }
 }
 
@@ -270,4 +275,27 @@ async fn ac_26_br_14_get_returns_email_name_and_pending_flag() {
     assert_eq!(view.display_name.as_deref(), Some("Ana"));
     assert!(view.terms_pending);
     assert_eq!(view.current_terms, versions("2", "2"));
+}
+
+#[tokio::test]
+async fn ac_55_br_36_authenticate_carries_account_status_and_staff_flag() {
+    let mut mocks = Mocks::new();
+    mocks.hasher.expect_hash().returning(|v| format!("h:{v}"));
+    mocks.sessions.expect_find_active().returning(|_, _| {
+        let mut stored = record(NOW - Duration::days(1), NOW + Duration::days(29));
+        stored.account_status = AccountStatus::Desativada;
+        stored.is_staff = true;
+        Ok(Some(stored))
+    });
+    mocks.sessions.expect_touch().returning(|_, _, _| Ok(()));
+    mocks.users.expect_latest_accepted().returning(|_| Ok(None));
+    mocks
+        .terms
+        .expect_current()
+        .returning(|| versions("2", "2"));
+
+    let principal = mocks.service().authenticate("tok").await.unwrap();
+
+    assert_eq!(principal.account_status, AccountStatus::Desativada);
+    assert!(principal.is_staff);
 }

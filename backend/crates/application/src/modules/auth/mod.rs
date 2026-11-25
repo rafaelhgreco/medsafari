@@ -20,7 +20,7 @@ pub use repositories::{
     MockUserRepository,
 };
 pub use usecases::{
-    AcceptTerms, AcceptedTerms, CompleteSignup, Credential, IssuedSession, Principal,
+    AcceptTerms, AcceptedTerms, AccessError, CompleteSignup, Credential, IssuedSession, Principal,
     RequestAccess, RequestAccessError, SessionError, SessionService, SessionView, SignupError,
     TermsError, VerifyAccess, VerifyError, VerifyOutcome,
 };

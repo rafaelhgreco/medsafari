@@ -1,0 +1,129 @@
+# Fluxo 6: equipe (fila de verificação, decisões, revogação e fraude)
+#
+#   Crie a conta de equipe antes: dev/create-staff.sh equipe@exemplo.com (usuário comum com is_staff).
+#   Depois entre com o e-mail da equipe pelos passos de entrar, no topo.
+#   Quem não é equipe recebe 403 "Staff Only" em todas estas rotas.
+#   Aprovar um CRM exige o resultado da consulta no portal do CFM (nome, situação e RQE).
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
+
+@host = http://127.0.0.1:3000
+@email = admin@admin.com
+@displayName = Rafael
+
+# Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
+@termos = 1
+@privacidade = 1
+
+###
+# ---- Entrar (conta de equipe) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
+# 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
+# @name requestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
+# @name verifyCode
+# @prompt code Código de 6 dígitos (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "{{code}}" }
+
+###
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
+@signupToken = {{verifyCode.response.body.$.signup_token}}
+
+# @name signup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{signupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "{{displayName}}"
+}
+
+###
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
+@cookieCadastro = {{signup.response.headers.Set-Cookie}}
+@cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
+# A conta de equipe já existe (criada pelo script), então o login vale: use o cookie do passo 2.
+@sessionCookie = {{cookieLogin}}
+
+###
+# Fila por ordem de chegada: overdue = pendente há mais de 7 dias úteis; crm_conflict = CRM já verificado em outra conta.
+# @name queue
+GET {{host}}/api/staff/verifications
+Cookie: {{sessionCookie}}
+
+###
+# Pedido, perfil e CRM lado a lado. O id do primeiro da fila vem sozinho; troque para escolher outro.
+@verificationId = {{queue.response.body.$[0].id}}
+
+# @name review
+GET {{host}}/api/staff/verifications/{{verificationId}}
+Cookie: {{sessionCookie}}
+
+###
+# Comprovante (Cache-Control: private, no-store). 404 se já passou o prazo de guarda de 90 dias.
+GET {{host}}/api/staff/verifications/{{verificationId}}/file
+Cookie: {{sessionCookie}}
+
+###
+# Aprovar um CRM: registry_name = nome no registro do CFM; observed_status = situação vista ("ativa" gera selo).
+# 409 "Source Unavailable" se faltar o resultado da consulta; 409 "CRM Conflict"; 422 "Name Mismatch" ou "CRM Not Active".
+POST {{host}}/api/staff/verifications/{{verificationId}}/approve
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "registry_name": "Ana Souza", "observed_status": "ativa", "rqe_specialties": ["Cardiologia"] }
+
+###
+# Outros tipos de pedido usam outros campos:
+#   especialista (título sem RQE):  { "specialty_title": "Pediatria" }
+#   pós-graduação:                  { "health_area": true }
+#   residência e matrícula:         {}  (a declaração de residência vale se emitida há até 90 dias)
+POST {{host}}/api/staff/verifications/{{verificationId}}/approve
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "specialty_title": "Pediatria" }
+
+###
+# Recusar com motivo da lista: ilegivel, documento_vencido, nome_diferente, documento_nao_aceito, outro.
+POST {{host}}/api/staff/verifications/{{verificationId}}/reject
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "reason": "ilegivel" }
+
+###
+# Revogar uma verificação aprovada (e os selos dela), sempre com motivo. observed_status é opcional.
+POST {{host}}/api/staff/verifications/{{verificationId}}/revoke
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "reason": "situação cancelada na reconferência", "observed_status": "cancelada" }
+
+###
+# Fraude confirmada: revoga todos os selos e suspende a conta. O user_id vem da revisão acima.
+POST {{host}}/api/staff/users/{{review.response.body.$.verification.user_id}}/fraud
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "note": "carteira falsificada" }
+
+###
+# Domínios de e-mail institucional pedidos por usuários e ainda fora da lista, do mais pedido ao menos.
+GET {{host}}/api/staff/domain-requests
+Cookie: {{sessionCookie}}

@@ -11,7 +11,7 @@ use application::modules::auth::{
 };
 use application::modules::progress::{MockAttemptRepository, RecordAttempt, SyncProgress};
 use application::shared::MockClock;
-use domain::modules::auth::{AccessCode, DocumentVersion, SessionPolicy};
+use domain::modules::auth::{AccessCode, AccountStatus, DocumentVersion, SessionPolicy};
 use time::{OffsetDateTime, macros::datetime};
 use uuid::Uuid;
 
@@ -146,6 +146,8 @@ pub fn record() -> SessionRecord {
         user_id: UserId(Uuid::from_u128(1)),
         created_at: NOW - Duration::days(1),
         expires_at: NOW + Duration::days(29),
+        account_status: AccountStatus::Ativa,
+        is_staff: false,
     }
 }
 

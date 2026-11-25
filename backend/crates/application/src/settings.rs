@@ -14,6 +14,14 @@ pub struct AuthSettings {
     pub app_base_url: String,
     /// Rota do frontend que recebe o token do link.
     pub verify_path: String,
+    pub institutional_code_valid_minutes: u32,
+    pub institutional_max_attempts: u8,
+    pub queue_sla_business_days: u32,
+    pub deletion_grace_days: i64,
+    pub export_link_days: i64,
+    pub export_interval_hours: i64,
+    pub evidence_retention_days: i64,
+    pub badge_warning_days: i64,
 }
 
 impl Default for AuthSettings {
@@ -29,6 +37,14 @@ impl Default for AuthSettings {
             max_attempts_per_batch: 1000,
             app_base_url: "http://localhost:4200".to_string(),
             verify_path: "/entrar/confirmar".to_string(),
+            institutional_code_valid_minutes: 15,
+            institutional_max_attempts: 5,
+            queue_sla_business_days: 7,
+            deletion_grace_days: 30,
+            export_link_days: 7,
+            export_interval_hours: 24,
+            evidence_retention_days: 90,
+            badge_warning_days: 30,
         }
     }
 }

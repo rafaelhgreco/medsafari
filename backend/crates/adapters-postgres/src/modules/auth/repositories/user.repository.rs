@@ -3,7 +3,7 @@ use application::modules::auth::{
 };
 use application::shared::PortError;
 use async_trait::async_trait;
-use domain::modules::auth::{DocumentVersion, Email, UserId};
+use domain::modules::auth::{AccountStatus, DocumentVersion, Email, UserId};
 use sqlx::{Postgres, Row, Transaction, postgres::PgRow};
 use uuid::Uuid;
 
@@ -109,6 +109,32 @@ impl UserRepository for PgStore {
         insert_acceptances(&mut tx, created.id, &acceptances).await?;
         tx.commit().await.map_err(infra)?;
         Ok(created)
+    }
+
+    async fn find_account_status(&self, id: UserId) -> Result<Option<AccountStatus>, PortError> {
+        let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1")
+            .bind(id.0)
+            .fetch_optional(self.pool())
+            .await
+            .map_err(infra)?;
+        status
+            .map(|text| {
+                AccountStatus::parse(&text)
+                    .map_err(|error| PortError::Infra(format!("stored status is invalid: {error}")))
+            })
+            .transpose()
+    }
+
+    async fn cancel_scheduled_deletion(&self, id: UserId) -> Result<(), PortError> {
+        sqlx::query(
+            "UPDATE users SET status = 'ativa', deletion_due_at = NULL
+             WHERE id = $1 AND status = 'exclusao_agendada'",
+        )
+        .bind(id.0)
+        .execute(self.pool())
+        .await
+        .map_err(infra)?;
+        Ok(())
     }
 
     async fn latest_accepted(&self, id: UserId) -> Result<Option<TermsVersions>, PortError> {

@@ -9,5 +9,8 @@ pub struct SessionResponse {
     pub email: String,
     pub display_name: Option<String>,
     pub terms_pending: bool,
+    /// `ativa`, `desativada`, `exclusao_agendada` ou `suspensa`.
+    pub account_status: String,
+    pub is_staff: bool,
     pub current_terms: TermsDto,
 }

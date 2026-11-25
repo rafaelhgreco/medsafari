@@ -121,9 +121,13 @@ const ROOT_FILES: &[&str] = &[
     "settings.rs",
     "config.rs",
     "dotenv.rs",
+    "jobs.rs",
     "wiring.rs",
     "router.rs",
     "state.rs",
+    "account_state.rs",
+    "staff_state.rs",
+    "account_test_support.rs",
     "openapi.rs",
     "error.rs",
     "json.rs",
@@ -135,8 +139,30 @@ const ROOT_FILES: &[&str] = &[
     "test_support.rs",
 ];
 
-/// Única dependência permitida entre módulos: `progress` -> `auth`.
-const ALLOWED_MODULE_EDGES: &[(&str, &str)] = &[("progress", "auth")];
+/// Dependências permitidas entre módulos. O grafo precisa ficar sem ciclos:
+/// `auth` e `notifications` são a base; `profile`, `badges`, `verification`,
+/// `privacy` e `account` dependem só do que está abaixo deles.
+const ALLOWED_MODULE_EDGES: &[(&str, &str)] = &[
+    ("progress", "auth"),
+    ("profile", "auth"),
+    ("notifications", "auth"),
+    ("badges", "auth"),
+    ("badges", "notifications"),
+    ("verification", "auth"),
+    ("verification", "profile"),
+    ("verification", "badges"),
+    ("verification", "notifications"),
+    ("privacy", "auth"),
+    ("privacy", "profile"),
+    ("privacy", "badges"),
+    ("privacy", "notifications"),
+    ("account", "auth"),
+    ("account", "verification"),
+    ("account", "notifications"),
+    ("staff", "auth"),
+    ("staff", "profile"),
+    ("staff", "verification"),
+];
 
 fn crate_sources() -> Vec<(String, PathBuf)> {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");

@@ -46,9 +46,11 @@ Variáveis (a API lê o `.env` e o ambiente; **variável de ambiente de verdade 
 | `DATABASE_URL` | sim | `postgres://postgres:postgres@127.0.0.1:5432/postgres` | banco |
 | `AUTH_SECRET` | sim | gerado pelo script | segredo do HMAC de token, código e sessão (mínimo 32 caracteres) |
 | `TERMS_VERSION` / `PRIVACY_VERSION` | sim | `1` / `1` | versões vigentes dos Termos e da Política |
+| `PUBLIC_DISPLAY_TERMS_VERSION` | sim | `1` | versão vigente do termo de exibição pública (modo público do autor) |
 | `APP_ENV` | sim | `dev` | `dev` manda o e-mail de acesso para o **log da API**; `prod` ainda não tem provedor de e-mail e recusa subir |
 | `LISTEN_ADDR` | não | `127.0.0.1:3000` | onde a API escuta (em contêiner, `0.0.0.0:3000`) |
 | `APP_BASE_URL` | não | `http://localhost:4200` | origem do frontend, usada no link do e-mail |
+| `STORAGE_DIR` | não | `./storage` | pasta privada dos comprovantes e das exportações de dados (permissão 700, fora do git) |
 | `TRUSTED_IP_HEADER` | não | vazio | cabeçalho de proxy confiável com o IP do cliente (limites por IP) |
 
 ## 4. Subir a API
@@ -57,13 +59,13 @@ Variáveis (a API lê o `.env` e o ambiente; **variável de ambiente de verdade 
 cargo run -p bootstrap --bin backend
 ```
 
-O `--bin backend` é necessário porque o pacote tem dois binários (`backend` e `migrate`). Na primeira vez a compilação demora. Quando subir, você vê:
+O `--bin backend` é necessário porque o pacote tem três binários (`backend`, `migrate` e `jobs`). Na primeira vez a compilação demora. Quando subir, você vê:
 
 ```text
 Backend rodando em http://127.0.0.1:3000
 ```
 
-Ao subir, a API **aplica as migrações** sozinha. Para aplicá-las sem subir a API: `cargo run -p bootstrap --bin migrate` (lista `0001 auth` e `0002 attempts`; pode rodar quantas vezes quiser).
+Ao subir, a API **aplica as migrações** sozinha. Para aplicá-las sem subir a API: `cargo run -p bootstrap --bin migrate` (lista `0001 auth` até `0007 notifications and exports`; pode rodar quantas vezes quiser).
 
 Em outro terminal, confira:
 
@@ -253,20 +255,22 @@ Limites: 3 envios por 15 minutos e 10 por dia por e-mail; 20 envios por hora por
    ```
    Resposta 204; o `sync` volta a funcionar. Enviar a versão errada dá 422 `Terms Version Mismatch`.
 
-## 9. Usar o arquivo `docs/requests.http`
+## 9. Usar os roteiros em `docs/requests/`
 
-O arquivo é um roteiro **encadeado** para a extensão REST Client do VS Code (`humao.rest-client`): você clica em "Send Request" de cima para baixo e cada chamada guarda o que as próximas precisam.
+A pasta tem um arquivo `.http` por fluxo (acesso e sessão, perfil, verificação, selos e privacidade, conta, equipe), para a extensão REST Client do VS Code (`humao.rest-client`). Você clica em "Send Request" de cima para baixo e cada chamada guarda o que as próximas precisam. A tabela de arquivos, a ordem sugerida e as convenções estão em [`docs/requests/README.md`](requests/README.md).
+
+Pontos que valem aqui:
 
 | O que | Como o arquivo resolve |
 |---|---|
-| E-mail, nome, versões dos termos, ids de tentativa | variáveis no topo (`@email`, `@termos`, ...): edite lá uma vez |
-| `signup_token` do `verify` | `# @name verifyCode` e `{{verifyCode.response.body.$.signup_token}}`: vai sozinho para o `signup` |
-| Cookie da sessão | `# @name signup` e `Cookie: {{signup.response.headers.Set-Cookie}}`: vai sozinho para todas as chamadas autenticadas |
+| E-mail, nome, versões dos termos | variáveis no topo de **cada** arquivo (`@email`, `@termos`, ...): o REST Client não compartilha variáveis entre arquivos |
+| `signup_token`, ids recém-criados, `public_id`, primeiro item da fila da equipe | `# @name` e `{{nome.response.body.$...}}`: vão sozinhos para as chamadas seguintes do mesmo arquivo |
+| Cookie da sessão | `Cookie: {{sessionCookie}}`, lido do `Set-Cookie` da resposta do cadastro ou do login |
 | Código de 6 dígitos e token do link | `# @prompt`: um popup pede o valor. Em `APP_ENV=dev` eles só existem no **log da API**, então não dá para encadear |
 
-**Por que o cookie é enviado "na mão".** O cookie `session` é `Secure`, e o REST Client (0.25.1, que usa `tough-cookie` 3.x) não reenvia cookie `Secure` por `http`, nem para `localhost` ou `127.0.0.1`: o cookie "guardado" por ele nunca chegaria à API e todas as rotas autenticadas dariam 401. O arquivo lê o `Set-Cookie` da resposta e o devolve no cabeçalho `Cookie`; a API ignora os atributos extras (`HttpOnly`, `Expires`, ...) e usa só o par `session=...`. (Isto vale só para o REST Client; o `curl` reenvia o cookie normalmente, como no passo 5.)
+**Por que o cookie é enviado "na mão".** O cookie `session` é `Secure`, e o REST Client (0.25.1, que usa `tough-cookie` 3.x) não reenvia cookie `Secure` por `http`, nem para `localhost` ou `127.0.0.1`: o cookie "guardado" por ele nunca chegaria à API e todas as rotas autenticadas dariam 401. Os arquivos leem o `Set-Cookie` da resposta e o devolvem no cabeçalho `Cookie`; a API ignora os atributos extras (`HttpOnly`, `Expires`, ...) e usa só o par `session=...`. (Isto vale só para o REST Client; o `curl` reenvia o cookie normalmente, como no passo 5.)
 
-Se uma variável aparecer literalmente como `{{...}}` na chamada enviada, a chamada que a produz ainda não foi enviada; passe o mouse sobre ela para ver o motivo. O cliente HTTP do JetBrains lê o mesmo formato de requisição, mas usa outra sintaxe para encadear (scripts de resposta), então o roteiro vale para o REST Client.
+Se uma variável aparecer literalmente como `{{...}}` na chamada enviada, a chamada que a produz ainda não foi enviada; passe o mouse sobre ela para ver o motivo. O cliente HTTP do JetBrains lê o mesmo formato de requisição, mas usa outra sintaxe para encadear (scripts de resposta), então os roteiros valem para o REST Client.
 
 ## 10. Rodar os testes
 
@@ -303,3 +307,82 @@ cargo nextest run --workspace --profile integration
 | 410 logo depois do `verify` | o link/código vale uma vez e 15 minutos; peça outro acesso |
 | 401 com o cookie certo | a sessão foi encerrada (logout) ou o `-b jar.txt` não está sendo enviado |
 | Cookie não grava no navegador | o cookie é `Secure`; `localhost` é aceito, mas outros hosts em `http` não |
+
+## 13. Perfil, selos e conta (módulo 02)
+
+Depois do login, a área da conta tem estas rotas (todas com sessão, exceto a página pública). Conta **desativada** só consulta `GET /api/auth/session`, sai e reativa; o resto devolve 403 `Account Not Active`. A resposta de `GET /api/auth/session` traz `account_status` e `is_staff`.
+
+| Rota | Sucesso | Erros principais |
+|---|---|---|
+| `GET` / `PUT /api/profile` | 200 | 409 nome travado, 422 dado inválido |
+| `POST /api/profile/crm-registrations`, `DELETE .../{id}` | 201 / 204 | 409 CRM repetido, 422, 404 |
+| `POST /api/profile/residencies`, `DELETE .../{id}` | 201 / 204 | 422, 404 |
+| `POST /api/profile/postgraduates`, `DELETE .../{id}` | 201 / 204 | 422, 404 |
+| `GET /api/reference/universities?q=&limit=`, `GET /api/reference/specialties` | 200 | |
+| `GET /api/verifications` | 200, um status por item | |
+| `POST /api/verifications` (multipart: `item_type`, `item_id`, `file`, `issued_at?`) | 201 | 404, 409 já pendente, 413 acima de 5 MB, 415, 422 |
+| `POST /api/verifications/institutional-email` `{email}` | 202 | 409 domínio fora da lista, 422 |
+| `POST /api/verifications/institutional-email/confirm` `{email,code}` | 200 | 410, 422 com `attempts_remaining`, 429 |
+| `GET /api/badges` | 200, selos e selo principal | |
+| `GET /api/privacy/preview`, `PUT /api/privacy/display-mode` | 200 / 204 | 422 sem aceite da versão vigente |
+| `GET /api/authors/{public_id}` (**sem sessão**) | 200 | 404 oculto, desativado ou excluído |
+| `POST /api/account/deactivate`, `POST /api/account/reactivate` | 204 | 403, 409 |
+| `POST /api/account/deletion` `{email_confirmation}`, `GET /api/account/deletion-options` | 202 / 200 | 422 e-mail diferente |
+| `POST /api/account/exports`, `GET /api/account/exports/{id}/download` | 202 / 200 | 429 (1 por 24 h), 404 expirado ou de outra conta |
+| `GET /api/notifications?limit=`, `POST /api/notifications/{id}/read` | 200 / 204 | 404 |
+
+Exemplo de envio de comprovante (CRM):
+
+```bash
+curl -s -b jar.txt -X POST http://127.0.0.1:3000/api/verifications \
+  -F item_type=crm -F item_id=<id do CRM> -F 'file=@carteira.pdf;type=application/pdf'
+```
+
+Em `APP_ENV=dev` os e-mails da conta (código do e-mail institucional, decisões, exclusão, exportação) vão para o **log da API**, como o e-mail de acesso.
+
+## 14. Conta de equipe e fila de verificação
+
+No piloto há **uma conta de equipe**, um usuário comum com `is_staff = true`. Crie-a no Postgres de desenvolvimento (a conta entra depois pelo login normal, com link ou código):
+
+```bash
+dev/create-staff.sh equipe@exemplo.com
+```
+
+O script é idempotente. Ele fala com o container de `dev/db.sh` (use `MEDSAFARI_PG_NAME` se o seu tiver outro nome).
+
+Rotas da equipe (`403 Staff Only` para quem não é equipe):
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/staff/verifications` | fila por ordem de chegada, com `overdue` (mais de 7 dias úteis) e `crm_conflict` |
+| `GET /api/staff/verifications/{id}` | pedido, perfil e CRM lado a lado (inclui `user_id`, usado na fraude) |
+| `GET /api/staff/verifications/{id}/file` | comprovante, com `Cache-Control: private, no-store` |
+| `POST .../approve` | aprova e concede os selos; corpo com o que a curadoria conferiu |
+| `POST .../reject` `{reason}` | recusa com motivo da lista: `ilegivel`, `documento_vencido`, `nome_diferente`, `documento_nao_aceito`, `outro` |
+| `POST .../revoke` `{reason, observed_status?}` | revoga a verificação e os selos dela |
+| `POST /api/staff/users/{user_id}/fraud` `{note}` | revoga todos os selos e suspende a conta |
+| `GET /api/staff/domain-requests` | domínios de e-mail institucional que usuários pediram e ainda não estão na lista |
+
+Aprovar um CRM exige o resultado da consulta no portal do CFM: `registry_name`, `observed_status` e, se houver, `rqe_specialties`. Sem o resultado, a API responde 409 `Source Unavailable` e o pedido continua pendente.
+
+## 15. Rotinas agendadas
+
+O binário `jobs` roda uma rotina e termina; agende cada uma no cron ou no systemd. Todas são idempotentes e imprimem quantos itens trataram.
+
+```bash
+cargo run -p bootstrap --bin jobs -- <rotina>
+```
+
+| Rotina | O que faz | Frequência sugerida |
+|---|---|---|
+| `purge-evidence` | apaga os comprovantes 90 dias depois da decisão, mantendo o registro | diária |
+| `execute-deletions` | executa as exclusões de conta cuja carência de 30 dias acabou | diária |
+| `expire-badges` | revoga os selos de Estudante vencidos | diária |
+| `warn-badges` | avisa quem tem o selo de Estudante a 30 dias de vencer | diária |
+| `purge-exports` | apaga as exportações de dados cujo link de 7 dias venceu | diária |
+
+Exemplo de linha de cron (todo dia às 03:00), com as variáveis do `.env` já exportadas:
+
+```cron
+0 3 * * * cd /caminho/backend && cargo run -q -p bootstrap --bin jobs -- execute-deletions
+```
