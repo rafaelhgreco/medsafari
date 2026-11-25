@@ -149,3 +149,16 @@ fn ac_23_br_18_crm_check_keeps_only_status_and_specialties() {
         vec!["Cardiologia".to_string()]
     );
 }
+
+#[test]
+fn ac_10_br_12_automatic_approval_has_no_decider() {
+    let at = datetime!(2026-11-03 09:00 UTC);
+
+    let approved = pending(datetime!(2026-11-02 10:00 UTC))
+        .approve_automatic(at)
+        .unwrap();
+
+    assert_eq!(approved.status, VerificationStatus::Aprovado);
+    assert_eq!(approved.decided_by, None);
+    assert_eq!(approved.decided_at, Some(at));
+}

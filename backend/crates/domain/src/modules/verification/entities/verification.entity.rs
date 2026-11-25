@@ -75,6 +75,14 @@ impl Verification {
         Ok(self)
     }
 
+    /// Aprovação sem revisão humana (código do e-mail institucional confirmado).
+    pub fn approve_automatic(mut self, at: OffsetDateTime) -> Result<Self, VerificationError> {
+        self.require(VerificationStatus::Pendente, VerificationStatus::Aprovado)?;
+        self.status = VerificationStatus::Aprovado;
+        self.decided_at = Some(at);
+        Ok(self)
+    }
+
     pub fn reject(
         mut self,
         reason: RejectionReason,

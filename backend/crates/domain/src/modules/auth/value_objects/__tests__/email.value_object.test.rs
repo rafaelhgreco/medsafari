@@ -41,3 +41,10 @@ fn ac_04_br_24_email_accepts_254_and_rejects_255_chars() {
     assert!(Email::parse(&ok).is_ok());
     assert_eq!(Email::parse(&too_long), Err(AuthError::InvalidEmail));
 }
+
+#[test]
+fn ac_11_br_12_email_exposes_its_domain() {
+    let email = Email::parse("Ana@USP.br").unwrap();
+
+    assert_eq!(email.domain(), "usp.br");
+}
