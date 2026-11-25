@@ -5,6 +5,12 @@ use utoipa::{
 };
 
 use crate::error::Problem;
+use crate::modules::account::{
+    __path_deactivate_account, __path_download_data_export, __path_get_deletion_options,
+    __path_reactivate_account, __path_request_data_export, __path_schedule_account_deletion,
+    DeletionOptionsResponse, DeletionScheduledResponse, ExportRequestedResponse,
+    ScheduleDeletionBody,
+};
 use crate::modules::auth::{
     __path_accept_terms, __path_access_request, __path_logout, __path_logout_all,
     __path_session_info, __path_signup, __path_verify, AcceptTermsBody, AcceptedResponse,
@@ -12,6 +18,13 @@ use crate::modules::auth::{
 };
 use crate::modules::badges::{__path_list_badges, BadgeDto, BadgesResponse};
 use crate::modules::health::{__path_health, HealthResponse};
+use crate::modules::notifications::{
+    __path_list_notifications, __path_mark_notification_read, NotificationDto,
+};
+use crate::modules::privacy::{
+    __path_get_public_author, __path_preview_display, __path_set_display_mode, AuthorDisplayDto,
+    DisplayPreviewResponse, PublicAuthorDto, PublicAuthorResponse, SetDisplayModeBody,
+};
 use crate::modules::profile::{
     __path_add_crm_registration, __path_add_postgraduate, __path_add_residency, __path_get_profile,
     __path_list_specialties, __path_list_universities, __path_remove_crm_registration,
@@ -85,7 +98,18 @@ impl Modify for SessionCookie {
         reject_verification,
         revoke_verification,
         confirm_fraud,
-        list_domain_requests
+        list_domain_requests,
+        preview_display,
+        set_display_mode,
+        get_public_author,
+        deactivate_account,
+        reactivate_account,
+        schedule_account_deletion,
+        get_deletion_options,
+        request_data_export,
+        download_data_export,
+        list_notifications,
+        mark_notification_read
     ),
     components(schemas(
         HealthResponse,
@@ -128,7 +152,17 @@ impl Modify for SessionCookie {
         RejectBody,
         RevokeBody,
         FraudBody,
-        DomainRequestDto
+        DomainRequestDto,
+        PublicAuthorDto,
+        AuthorDisplayDto,
+        DisplayPreviewResponse,
+        SetDisplayModeBody,
+        PublicAuthorResponse,
+        ScheduleDeletionBody,
+        DeletionScheduledResponse,
+        DeletionOptionsResponse,
+        ExportRequestedResponse,
+        NotificationDto
     ))
 )]
 pub struct ApiDoc;

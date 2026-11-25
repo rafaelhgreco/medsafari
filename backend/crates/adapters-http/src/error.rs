@@ -1,6 +1,9 @@
+use application::modules::account::AccountAppError;
 use application::modules::auth::{AccessError, SessionError};
 use application::modules::badges::BadgesAppError;
 use application::modules::health::GetHealthError;
+use application::modules::notifications::NotificationAppError;
+use application::modules::privacy::PrivacyAppError;
 use application::modules::profile::ProfileAppError;
 use application::modules::progress::ProgressError;
 use application::modules::verification::{DecisionError, VerificationAppError};
@@ -268,6 +271,48 @@ pub(crate) fn decision_error(error: DecisionError) -> ApiError {
         ),
         DecisionError::Badges(error) => badges_error(error),
         DecisionError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn account_error(error: AccountAppError) -> ApiError {
+    match error {
+        AccountAppError::Access(error) => access_error(error),
+        AccountAppError::Invalid(error) => conflict("Invalid Account State", error.to_string()),
+        AccountAppError::EmailMismatch => unprocessable(
+            "Email Mismatch",
+            "Type the email of this account to confirm.",
+        ),
+        AccountAppError::TooSoon => too_many_requests(
+            "Too Soon",
+            "A data export was already requested in the last 24 hours.",
+        ),
+        AccountAppError::NotFound => {
+            not_found("Not Found", "The export does not exist or expired.")
+        }
+        AccountAppError::Notify(error) => notification_error(error),
+        AccountAppError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn privacy_error(error: PrivacyAppError) -> ApiError {
+    match error {
+        PrivacyAppError::Access(error) => access_error(error),
+        PrivacyAppError::ConsentRequired => unprocessable(
+            "Consent Required",
+            "Accept the current public display terms to use the public mode.",
+        ),
+        PrivacyAppError::NotFound => not_found("Not Found", "The author page does not exist."),
+        PrivacyAppError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn notification_error(error: NotificationAppError) -> ApiError {
+    match error {
+        NotificationAppError::Access(error) => access_error(error),
+        NotificationAppError::NotFound => {
+            not_found("Not Found", "The notification does not exist.")
+        }
+        NotificationAppError::Infra(_) => ApiError::Internal,
     }
 }
 

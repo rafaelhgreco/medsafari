@@ -26,6 +26,8 @@ pub(crate) async fn session_info(
         email: view.email.as_str().to_string(),
         display_name: view.display_name,
         terms_pending: view.terms_pending,
+        account_status: principal.account_status.as_str().to_string(),
+        is_staff: principal.is_staff,
         current_terms: TermsDto {
             termos: view.current_terms.termos.as_str().to_string(),
             privacidade: view.current_terms.privacidade.as_str().to_string(),

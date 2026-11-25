@@ -8,7 +8,6 @@ use axum::{
 };
 use domain::modules::auth::AccountStatus;
 use domain::modules::profile::{BrazilianUf, CrmNumber, CrmRegistration};
-use serde_json::json;
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -392,5 +391,4 @@ async fn ac_32_br_07_list_without_a_session_is_401() {
     .await;
 
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    let _ = json!({});
 }

@@ -8,7 +8,6 @@ use axum::{
 };
 use domain::modules::auth::AccountStatus;
 use domain::modules::verification::{Verification, VerificationItemType, VerificationMethod};
-use serde_json::json;
 use time::macros::datetime;
 use uuid::Uuid;
 
@@ -163,5 +162,4 @@ async fn ac_30_br_22_the_file_is_403_for_regular_users_and_404_once_purged() {
 
     assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
     assert_eq!(purged.status(), StatusCode::NOT_FOUND);
-    let _ = json!({});
 }

@@ -22,6 +22,6 @@ pub use error::{ApiError, Problem};
 pub use json::ApiJson;
 pub use modules::health::HealthResponse;
 pub use openapi::ApiDoc;
-pub use router::{account_router, auth_router, router, staff_router};
+pub use router::{account_router, auth_router, public_router, router, staff_router};
 pub use staff_state::StaffApi;
 pub use state::AuthApi;

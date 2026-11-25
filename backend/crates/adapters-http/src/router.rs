@@ -7,14 +7,20 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     middleware::from_fn_with_state,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 
+use crate::modules::account::{
+    deactivate_account, download_data_export, get_deletion_options, reactivate_account,
+    request_data_export, schedule_account_deletion,
+};
 use crate::modules::auth::{
     accept_terms, access_request, logout, logout_all, require_session, session_info, signup, verify,
 };
 use crate::modules::badges::list_badges;
 use crate::modules::health::health;
+use crate::modules::notifications::{list_notifications, mark_notification_read};
+use crate::modules::privacy::{get_public_author, preview_display, set_display_mode};
 use crate::modules::profile::{
     add_crm_registration, add_postgraduate, add_residency, get_profile, list_specialties,
     list_universities, remove_crm_registration, remove_postgraduate, remove_residency,
@@ -78,6 +84,19 @@ pub fn account_router(api: Arc<AccountApi>) -> Router {
         .route("/api/reference/universities", get(list_universities))
         .route("/api/reference/specialties", get(list_specialties))
         .route("/api/badges", get(list_badges))
+        .route("/api/privacy/preview", get(preview_display))
+        .route("/api/privacy/display-mode", put(set_display_mode))
+        .route("/api/account/deactivate", post(deactivate_account))
+        .route("/api/account/reactivate", post(reactivate_account))
+        .route("/api/account/deletion", post(schedule_account_deletion))
+        .route("/api/account/deletion-options", get(get_deletion_options))
+        .route("/api/account/exports", post(request_data_export))
+        .route(
+            "/api/account/exports/{id}/download",
+            get(download_data_export),
+        )
+        .route("/api/notifications", get(list_notifications))
+        .route("/api/notifications/{id}/read", post(mark_notification_read))
         .route(
             "/api/verifications",
             get(list_verifications)
@@ -93,6 +112,13 @@ pub fn account_router(api: Arc<AccountApi>) -> Router {
             post(confirm_institutional_code),
         )
         .layer(from_fn_with_state(api.sessions.clone(), require_session))
+        .with_state(api)
+}
+
+/// Página pública do autor: a única rota da conta que não exige sessão.
+pub fn public_router(api: Arc<AccountApi>) -> Router {
+    Router::new()
+        .route("/api/authors/{public_id}", get(get_public_author))
         .with_state(api)
 }
 
