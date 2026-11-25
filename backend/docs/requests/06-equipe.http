@@ -9,7 +9,7 @@
 # Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
 
 @host = http://127.0.0.1:3000
-@email = equipe@exemplo.com
+@email = admin@admin.com
 @displayName = Rafael
 
 # Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).

@@ -1,0 +1,248 @@
+# Fluxo completo: do cadastro até aparecer com o selo de Médico (e o de Especialista).
+#
+#   Este arquivo reúne DUAS contas: o usuário que quer o selo e a equipe que o aprova.
+#   Clique em "Send Request" de cima para baixo. Os cinco blocos:
+#     A. Entrar como usuário          D. Equipe aprova o pedido
+#     B. Montar o perfil e o CRM      E. Ver o usuário com o selo (e a página pública)
+#     C. Enviar a carteira
+#
+# Antes de começar
+#   1. Postgres e API no ar, com as migrações aplicadas e APP_ENV=dev (docs/subir-e-testar-o-backend.md).
+#   2. A conta de equipe precisa existir:  dev/create-staff.sh admin@admin.com
+#   3. Em dev o código de 6 dígitos de cada login só aparece no LOG da API; o arquivo o pede num popup.
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para as convenções.
+
+@host = http://127.0.0.1:3000
+
+# O usuário que vai receber o selo (use um e-mail novo a cada rodada).
+@userEmail = selo@exemplo.com
+
+# A conta de equipe criada pelo script.
+@staffEmail = admin@admin.com
+
+# O nome do perfil precisa bater com o do registro do CFM (a equipe confere, sem considerar acentos).
+@fullName = Ana Souza
+@crmNumber = 12345
+@crmUf = SP
+
+# Versões vigentes (TERMS_VERSION, PRIVACY_VERSION e PUBLIC_DISPLAY_TERMS_VERSION do .env).
+@termos = 1
+@privacidade = 1
+@publicDisplayTerms = 1
+
+###
+# ======================= A. Entrar como usuário =======================
+
+###
+# A1. Pedir acesso. O link e o código aparecem no LOG da API.
+# @name userRequestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{userEmail}}" }
+
+###
+# A2. Confirmar pelo código. E-mail novo responde terms_required; e-mail com conta já devolve a sessão.
+# @name userVerify
+# @prompt userCode Código de 6 dígitos do usuário (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{userEmail}}", "code": "{{userCode}}" }
+
+###
+# A3. Concluir o cadastro (só quando o A2 respondeu terms_required).
+@userSignupToken = {{userVerify.response.body.$.signup_token}}
+
+# @name userSignup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{userSignupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "Ana"
+}
+
+###
+# Cookie do usuário. Se a conta já existia (o A2 devolveu authenticated), troque para {{userCookieLogin}}.
+@userCookieNew = {{userSignup.response.headers.Set-Cookie}}
+@userCookieLogin = {{userVerify.response.headers.Set-Cookie}}
+@userCookie = {{userCookieNew}}
+
+###
+# ======================= B. Perfil e CRM =======================
+
+###
+# B1. Uma universidade da lista de referência.
+# @name universities
+GET {{host}}/api/reference/universities?q=paulo&limit=1
+Cookie: {{userCookie}}
+
+###
+# B2. Salvar o perfil. Como médico, o ano de conclusão é obrigatório para o perfil ficar completo.
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{userCookie}}
+
+{
+  "full_name": "{{fullName}}",
+  "situation": "medico",
+  "university_id": "{{universities.response.body.$[0].id}}",
+  "admission_year": 2014,
+  "graduation_year": 2020
+}
+
+###
+# B3. Informar o CRM.
+# @name addCrm
+POST {{host}}/api/profile/crm-registrations
+Content-Type: application/json
+Cookie: {{userCookie}}
+
+{ "number": "{{crmNumber}}", "uf": "{{crmUf}}" }
+
+###
+# ======================= C. Enviar a carteira =======================
+
+###
+# C1. Antes da aprovação não há selo: a lista vem vazia.
+GET {{host}}/api/badges
+Cookie: {{userCookie}}
+
+###
+# C2. Enviar a carteira do CRM (PDF de exemplo em ./exemplos/carteira.pdf). O pedido fica pendente.
+# @name submitCrm
+POST {{host}}/api/verifications
+Cookie: {{userCookie}}
+Content-Type: multipart/form-data; boundary=----medsafari
+
+------medsafari
+Content-Disposition: form-data; name="item_type"
+
+crm
+------medsafari
+Content-Disposition: form-data; name="item_id"
+
+{{addCrm.response.body.$.id}}
+------medsafari
+Content-Disposition: form-data; name="file"; filename="carteira.pdf"
+Content-Type: application/pdf
+
+< ./exemplos/carteira.pdf
+------medsafari--
+
+###
+# C3. O item do CRM aparece como "pendente".
+GET {{host}}/api/verifications
+Cookie: {{userCookie}}
+
+###
+# ======================= D. A equipe aprova =======================
+
+###
+# D1. Entrar como equipe. Peça acesso...
+# @name staffRequestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{staffEmail}}" }
+
+###
+# D2. ...e confirme o código (a conta de equipe já existe, então a sessão nasce aqui).
+# @name staffVerify
+# @prompt staffCode Código de 6 dígitos da equipe (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{staffEmail}}", "code": "{{staffCode}}" }
+
+###
+@staffCookie = {{staffVerify.response.headers.Set-Cookie}}
+
+# D3. A fila por ordem de chegada. O pedido do usuário está nela.
+# @name queue
+GET {{host}}/api/staff/verifications
+Cookie: {{staffCookie}}
+
+###
+# D4. Revisar: pedido, perfil e CRM lado a lado. Troque o índice [0] se a fila tiver outros pedidos.
+@verificationId = {{queue.response.body.$[0].id}}
+
+# @name review
+GET {{host}}/api/staff/verifications/{{verificationId}}
+Cookie: {{staffCookie}}
+
+###
+# D5. Ver o comprovante enviado.
+GET {{host}}/api/staff/verifications/{{verificationId}}/file
+Cookie: {{staffCookie}}
+
+###
+# D6. Aprovar. Na vida real a equipe consulta o portal do CFM; aqui informamos o resultado da consulta:
+# nome no registro igual ao do perfil, situação "ativa" e uma especialidade com RQE.
+POST {{host}}/api/staff/verifications/{{verificationId}}/approve
+Content-Type: application/json
+Cookie: {{staffCookie}}
+
+{
+  "registry_name": "{{fullName}}",
+  "observed_status": "ativa",
+  "rqe_specialties": ["Cardiologia"]
+}
+
+###
+# ======================= E. O usuário com o selo =======================
+
+###
+# E1. Os selos ativos: Médico e Especialista · Cardiologia. O principal é o Especialista.
+GET {{host}}/api/badges
+Cookie: {{userCookie}}
+
+###
+# E2. O pedido agora está aprovado.
+GET {{host}}/api/verifications
+Cookie: {{userCookie}}
+
+###
+# E3. O aviso da decisão chegou no site.
+GET {{host}}/api/notifications
+Cookie: {{userCookie}}
+
+###
+# E4. O nome ficou travado: mudar agora dá 409 "Name Locked".
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{userCookie}}
+
+{ "full_name": "Outro Nome", "situation": "medico", "graduation_year": 2020 }
+
+###
+# E5. Como o autor aparece em cada modo (o padrão é oculto: "Autor verificado" + selo).
+# @name preview
+GET {{host}}/api/privacy/preview
+Cookie: {{userCookie}}
+
+###
+# E6. Aparecer com o nome: o modo público exige o aceite do termo vigente.
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{userCookie}}
+
+{ "mode": "publico", "accepted_public_display_terms": "{{publicDisplayTerms}}" }
+
+###
+# E7. A página pública (SEM sessão): nome, situação, universidade e os dois selos. O CRM nunca aparece.
+@publicId = {{preview.response.body.$.public_id}}
+
+GET {{host}}/api/authors/{{publicId}}
+
+###
+# E8. Voltar ao modo oculto: a página some (404) e as questões mostram "Autor verificado" com o selo.
+PUT {{host}}/api/privacy/display-mode
+Content-Type: application/json
+Cookie: {{userCookie}}
+
+{ "mode": "oculto" }

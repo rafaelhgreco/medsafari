@@ -3,7 +3,7 @@
 #   Enviar a carteira do CRM, acompanhar o status e verificar a matrícula pelo e-mail institucional.
 #   A equipe decide os pedidos em 06-equipe.http; depois confira os selos em 04-selos-e-privacidade.http.
 #   Comprovante: PDF, JPG ou PNG de até 5 MB (413 acima disso, 415 para outro tipo).
-#   Troque ./carteira.pdf por um arquivo de verdade.
+#   O arquivo enviado é o PDF de exemplo em ./exemplos/carteira.pdf (troque por outro se quiser).
 #
 # Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
 # Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
@@ -107,7 +107,7 @@ Content-Disposition: form-data; name="item_id"
 Content-Disposition: form-data; name="file"; filename="carteira.pdf"
 Content-Type: application/pdf
 
-< ./carteira.pdf
+< ./exemplos/carteira.pdf
 ------medsafari--
 
 ###
@@ -162,7 +162,7 @@ Content-Disposition: form-data; name="item_id"
 Content-Disposition: form-data; name="file"; filename="matricula.pdf"
 Content-Type: application/pdf
 
-< ./carteira.pdf
+< ./exemplos/carteira.pdf
 ------medsafari--
 
 ###
