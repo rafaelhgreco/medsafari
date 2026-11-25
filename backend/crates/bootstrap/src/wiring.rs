@@ -11,6 +11,7 @@ use application::modules::verification::FileStorage;
 use axum::Router;
 
 use crate::config::{Config, EmailProvider};
+use crate::jobs::JobRunner;
 use crate::modules::auth::{
     BackgroundEmailSender, HmacHasher, LogEmailSender, OsIdGenerator, OsSecretGenerator,
 };
@@ -44,17 +45,25 @@ pub fn build_router_with_email(
     )
 }
 
-/// Como `build_router_with_email`, mas também com o e-mail da conta e o armazenamento
-/// de arquivos escolhidos por quem chama.
-pub fn build_router_with_ports(
+/// Os casos de uso de todos os módulos, montados uma vez para a API e para as rotinas.
+struct Composition {
+    auth: crate::modules::auth::AuthUseCases,
+    progress: crate::modules::progress::ProgressUseCases,
+    notifications: crate::modules::notifications::NotificationUseCases,
+    profile: crate::modules::profile::ProfileUseCases,
+    badges: crate::modules::badges::BadgeUseCases,
+    verification: crate::modules::verification::VerificationUseCases,
+    privacy: crate::modules::privacy::PrivacyUseCases,
+    account: crate::modules::account::AccountUseCases,
+}
+
+fn compose(
     config: &Config,
     pool: PgPool,
     email: Arc<dyn EmailSender>,
     mailer: Arc<dyn AccountMailer>,
     storage: Arc<dyn FileStorage>,
-) -> Router {
-    let get_health = health_use_case();
-
+) -> Composition {
     let store = Arc::new(PgStore::new(pool));
     let clock = Arc::new(SystemClock);
     let settings = AuthSettings {
@@ -73,7 +82,13 @@ pub fn build_router_with_ports(
     let progress = crate::modules::progress::build(store.clone(), clock.clone(), settings.clone());
     let notifications = crate::modules::notifications::build(store.clone(), clock.clone(), mailer);
     let profile = crate::modules::profile::build(store.clone(), ids.clone());
-    let badges = crate::modules::badges::build(store.clone(), clock.clone(), ids.clone());
+    let badges = crate::modules::badges::build(
+        store.clone(),
+        clock.clone(),
+        ids.clone(),
+        notifications.dispatch.clone(),
+        settings.clone(),
+    );
     let verification = crate::modules::verification::build(VerificationDeps {
         store: store.clone(),
         storage: storage.clone(),
@@ -104,6 +119,38 @@ pub fn build_router_with_ports(
         notifications.dispatch.clone(),
         settings,
     );
+    Composition {
+        auth,
+        progress,
+        notifications,
+        profile,
+        badges,
+        verification,
+        privacy,
+        account,
+    }
+}
+
+/// Como `build_router_with_email`, mas também com o e-mail da conta e o armazenamento
+/// de arquivos escolhidos por quem chama.
+pub fn build_router_with_ports(
+    config: &Config,
+    pool: PgPool,
+    email: Arc<dyn EmailSender>,
+    mailer: Arc<dyn AccountMailer>,
+    storage: Arc<dyn FileStorage>,
+) -> Router {
+    let get_health = health_use_case();
+    let Composition {
+        auth,
+        progress,
+        notifications,
+        profile,
+        badges,
+        verification,
+        privacy,
+        account,
+    } = compose(config, pool, email, mailer, storage);
 
     let api = Arc::new(AuthApi {
         request_access: auth.request_access,
@@ -160,6 +207,24 @@ pub fn build_router_with_ports(
         .merge(adapters_http::account_router(account_api.clone()))
         .merge(adapters_http::public_router(account_api))
         .merge(adapters_http::staff_router(staff_api))
+}
+
+/// As rotinas agendadas, com o e-mail em log e o armazenamento em disco da configuração.
+pub fn build_jobs(config: &Config, pool: PgPool) -> JobRunner {
+    let composition = compose(
+        config,
+        pool,
+        Arc::new(LogEmailSender),
+        Arc::new(LogAccountMailer),
+        Arc::new(LocalFileStorage::new(config.storage_dir.clone())),
+    );
+    JobRunner::new(
+        composition.verification.purge_evidence,
+        composition.account.execute_deletions,
+        composition.badges.expire,
+        composition.badges.warn,
+        composition.account.purge_exports,
+    )
 }
 
 #[cfg(test)]

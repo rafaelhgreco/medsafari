@@ -121,6 +121,7 @@ const ROOT_FILES: &[&str] = &[
     "settings.rs",
     "config.rs",
     "dotenv.rs",
+    "jobs.rs",
     "wiring.rs",
     "router.rs",
     "state.rs",

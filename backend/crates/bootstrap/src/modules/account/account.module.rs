@@ -3,8 +3,8 @@ use std::sync::Arc;
 use adapters_postgres::PgStore;
 use application::AuthSettings;
 use application::modules::account::{
-    DeactivateAccount, DownloadDataExport, GetDeletionOptions, ReactivateAccount,
-    RequestDataExport, ScheduleAccountDeletion,
+    DeactivateAccount, DownloadDataExport, ExecuteDueDeletions, GetDeletionOptions,
+    PurgeExpiredExports, ReactivateAccount, RequestDataExport, ScheduleAccountDeletion,
 };
 use application::modules::notifications::DispatchNotification;
 use application::modules::verification::FileStorage;
@@ -20,6 +20,8 @@ pub(crate) struct AccountUseCases {
     pub(crate) deletion_options: Arc<GetDeletionOptions>,
     pub(crate) request_export: Arc<RequestDataExport>,
     pub(crate) download_export: Arc<DownloadDataExport>,
+    pub(crate) execute_deletions: Arc<ExecuteDueDeletions>,
+    pub(crate) purge_exports: Arc<PurgeExpiredExports>,
 }
 
 /// Fiação do módulo `account`: repositórios Postgres, armazenamento privado e avisos.
@@ -51,11 +53,22 @@ pub(crate) fn build(
             store.clone(),
             storage.clone(),
             store.clone(),
-            dispatch,
+            dispatch.clone(),
             ids,
             clock.clone(),
             settings,
         )),
-        download_export: Arc::new(DownloadDataExport::new(store, storage, clock)),
+        download_export: Arc::new(DownloadDataExport::new(
+            store.clone(),
+            storage.clone(),
+            clock.clone(),
+        )),
+        execute_deletions: Arc::new(ExecuteDueDeletions::new(
+            store.clone(),
+            storage.clone(),
+            dispatch,
+            clock.clone(),
+        )),
+        purge_exports: Arc::new(PurgeExpiredExports::new(store, storage, clock)),
     }
 }

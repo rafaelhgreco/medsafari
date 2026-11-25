@@ -3,4 +3,4 @@ mod providers;
 mod verification_module;
 
 pub use providers::*;
-pub(crate) use verification_module::{VerificationDeps, build};
+pub(crate) use verification_module::{VerificationDeps, VerificationUseCases, build};

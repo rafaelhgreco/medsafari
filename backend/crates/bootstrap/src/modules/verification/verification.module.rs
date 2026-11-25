@@ -7,7 +7,7 @@ use application::modules::notifications::DispatchNotification;
 use application::modules::verification::{
     ConfirmFraud, ConfirmInstitutionalCode, DecideVerification, DecisionNotifier, FileStorage,
     GetVerificationForReview, ListDomainRequests, ListMyVerifications, ListVerificationQueue,
-    RequestInstitutionalCode, RevokeVerification, SubmitVerification,
+    PurgeExpiredEvidence, RequestInstitutionalCode, RevokeVerification, SubmitVerification,
 };
 
 use crate::modules::auth::{HmacHasher, OsIdGenerator, OsSecretGenerator};
@@ -25,6 +25,7 @@ pub(crate) struct VerificationUseCases {
     pub(crate) revoke: Arc<RevokeVerification>,
     pub(crate) fraud: Arc<ConfirmFraud>,
     pub(crate) list_domain_requests: Arc<ListDomainRequests>,
+    pub(crate) purge_evidence: Arc<PurgeExpiredEvidence>,
 }
 
 /// Tudo de que a verificação depende, vindo da fiação dos outros módulos.
@@ -100,7 +101,7 @@ pub(crate) fn build(deps: VerificationDeps) -> VerificationUseCases {
             store.clone(),
             store.clone(),
             store.clone(),
-            storage,
+            storage.clone(),
         )),
         decide: Arc::new(DecideVerification::new(
             store.clone(),
@@ -122,8 +123,9 @@ pub(crate) fn build(deps: VerificationDeps) -> VerificationUseCases {
             store.clone(),
             store.clone(),
             notifier,
-            clock,
+            clock.clone(),
         )),
-        list_domain_requests: Arc::new(ListDomainRequests::new(store)),
+        list_domain_requests: Arc::new(ListDomainRequests::new(store.clone())),
+        purge_evidence: Arc::new(PurgeExpiredEvidence::new(store, storage, clock)),
     }
 }
