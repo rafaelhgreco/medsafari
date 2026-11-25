@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use application::modules::auth::SessionError;
+use application::modules::auth::{SessionError, SessionService};
 use axum::{
     extract::{Request, State},
     middleware::Next,
@@ -11,16 +11,15 @@ use axum::{
 };
 
 use crate::error::unauthenticated;
-use crate::{ApiError, AuthApi, cookie};
+use crate::{ApiError, cookie};
 
 pub(crate) async fn require_session(
-    State(api): State<Arc<AuthApi>>,
+    State(sessions): State<Arc<SessionService>>,
     mut request: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
     let token = cookie::read(request.headers()).ok_or_else(unauthenticated)?;
-    let principal = api
-        .sessions
+    let principal = sessions
         .authenticate(&token)
         .await
         .map_err(|error| match error {

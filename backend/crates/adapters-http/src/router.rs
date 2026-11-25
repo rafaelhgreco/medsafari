@@ -33,7 +33,7 @@ pub fn auth_router(api: Arc<AuthApi>) -> Router {
         .route("/api/auth/logout-all", post(logout_all))
         .route("/api/progress/sync", post(sync_progress))
         .route("/api/progress/attempts", post(record_attempt))
-        .layer(from_fn_with_state(api.clone(), require_session));
+        .layer(from_fn_with_state(api.sessions.clone(), require_session));
     Router::new()
         .route("/api/auth/access-requests", post(access_request))
         .route("/api/auth/verify", post(verify))
