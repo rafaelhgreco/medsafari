@@ -1,3 +1,6 @@
+#[path = "account_status.value_object.rs"]
+mod account_status_value_object;
+
 #[path = "access_code.value_object.rs"]
 mod access_code_value_object;
 
@@ -20,6 +23,7 @@ mod session_policy_value_object;
 mod user_id_value_object;
 
 pub use access_code_value_object::AccessCode;
+pub use account_status_value_object::AccountStatus;
 pub use display_name_value_object::DisplayName;
 pub use document_version_value_object::DocumentVersion;
 pub use email_value_object::Email;

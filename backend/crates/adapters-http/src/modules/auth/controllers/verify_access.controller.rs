@@ -34,6 +34,11 @@ fn verify_error(error: VerifyError) -> ApiError {
             "Too Many Attempts",
             "Too many code attempts. Try again later.",
         ),
+        VerifyError::AccountSuspended => ApiError::problem(
+            StatusCode::FORBIDDEN,
+            "Account Suspended",
+            "This account is suspended. Contact support.",
+        ),
         VerifyError::Infra(_) => ApiError::Internal,
     }
 }

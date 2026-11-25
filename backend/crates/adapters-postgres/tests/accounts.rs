@@ -5,7 +5,7 @@ use application::modules::auth::{
     Acceptance, Document, NewSession, NewUser, SessionRepository, TermsVersions, User,
     UserRepository,
 };
-use domain::modules::auth::{DocumentVersion, Email, SessionId, UserId};
+use domain::modules::auth::{AccountStatus, DocumentVersion, Email, SessionId, UserId};
 use support::{TestDb, test_db};
 use time::{Duration, OffsetDateTime, macros::datetime};
 use uuid::Uuid;
@@ -297,4 +297,102 @@ async fn ac_25_br_12_revoke_all_covers_every_session_of_user() {
     assert_eq!(store.find_active("h:a1", NOW).await.unwrap(), None);
     assert_eq!(store.find_active("h:a2", NOW).await.unwrap(), None);
     assert!(store.find_active("h:b1", NOW).await.unwrap().is_some());
+}
+
+async fn set_status(db: &TestDb, user: &User, status: &str) {
+    sqlx::query(
+        "UPDATE users SET status = $2,
+         deletion_due_at = CASE WHEN $2 = 'exclusao_agendada' THEN now() + interval '10 days' END
+         WHERE id = $1",
+    )
+    .bind(user.id.0)
+    .bind(status)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn ac_55_br_36_find_account_status_reads_the_stored_status() {
+    let (store, db) = store().await;
+    let user = create(&store, "ana@exemplo.com").await;
+
+    assert_eq!(
+        store.find_account_status(user.id).await.unwrap(),
+        Some(AccountStatus::Ativa)
+    );
+
+    set_status(&db, &user, "desativada").await;
+
+    assert_eq!(
+        store.find_account_status(user.id).await.unwrap(),
+        Some(AccountStatus::Desativada)
+    );
+    assert_eq!(
+        store
+            .find_account_status(UserId(Uuid::new_v4()))
+            .await
+            .unwrap(),
+        None
+    );
+}
+
+#[tokio::test]
+async fn ac_58_br_37_scheduled_deletion_is_cleared() {
+    let (store, db) = store().await;
+    let user = create(&store, "ana@exemplo.com").await;
+    set_status(&db, &user, "exclusao_agendada").await;
+
+    store.cancel_scheduled_deletion(user.id).await.unwrap();
+
+    let (status, due): (String, Option<OffsetDateTime>) =
+        sqlx::query_as("SELECT status, deletion_due_at FROM users WHERE id = $1")
+            .bind(user.id.0)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!((status.as_str(), due), ("ativa", None));
+}
+
+#[tokio::test]
+async fn ac_58_br_37_cancel_does_not_reactivate_a_deactivated_account() {
+    let (store, db) = store().await;
+    let user = create(&store, "ana@exemplo.com").await;
+    set_status(&db, &user, "desativada").await;
+
+    store.cancel_scheduled_deletion(user.id).await.unwrap();
+
+    assert_eq!(
+        store.find_account_status(user.id).await.unwrap(),
+        Some(AccountStatus::Desativada)
+    );
+}
+
+#[tokio::test]
+async fn ac_55_br_36_session_record_carries_deactivated_status() {
+    let (store, db) = store().await;
+    let user = create(&store, "ana@exemplo.com").await;
+    insert_session(&store, new_session(&user, "tok", NOW, Duration::days(30))).await;
+    set_status(&db, &user, "desativada").await;
+
+    let record = store.find_active("h:tok", NOW).await.unwrap().unwrap();
+
+    assert_eq!(record.account_status, AccountStatus::Desativada);
+    assert!(!record.is_staff);
+}
+
+#[tokio::test]
+async fn br_35_session_record_carries_staff_flag() {
+    let (store, db) = store().await;
+    let user = create(&store, "equipe@exemplo.com").await;
+    insert_session(&store, new_session(&user, "tok", NOW, Duration::days(30))).await;
+    sqlx::query("UPDATE users SET is_staff = true WHERE id = $1")
+        .bind(user.id.0)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let record = store.find_active("h:tok", NOW).await.unwrap().unwrap();
+
+    assert!(record.is_staff);
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::modules::account::AccountError;
+use crate::modules::auth::AccountError;
 
 #[test]
 fn ac_53_br_35_active_account_can_be_deactivated() {

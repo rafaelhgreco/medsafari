@@ -6,8 +6,8 @@ use domain::modules::auth::{Email, SessionId, SessionPolicy, UserId};
 use time::OffsetDateTime;
 
 use crate::modules::auth::{
-    IdGenerator, NewSession, SecretGenerator, SessionRepository, TermsPolicy, TermsVersions,
-    TokenHasher, UserRepository,
+    IdGenerator, NewSession, Principal, SecretGenerator, SessionRepository, TermsPolicy,
+    TermsVersions, TokenHasher, UserRepository,
 };
 use crate::shared::{Clock, PortError};
 
@@ -24,14 +24,6 @@ pub enum SessionError {
 pub struct IssuedSession {
     pub token: String,
     pub expires_at: OffsetDateTime,
-}
-
-/// Quem está autenticado numa requisição.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Principal {
-    pub user_id: UserId,
-    pub session_id: SessionId,
-    pub terms_pending: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,6 +111,8 @@ impl SessionService {
             user_id: record.user_id,
             session_id: record.id,
             terms_pending,
+            account_status: record.account_status,
+            is_staff: record.is_staff,
         })
     }
 

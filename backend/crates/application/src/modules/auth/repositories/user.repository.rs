@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use domain::modules::auth::{DocumentVersion, Email, UserId};
+use domain::modules::auth::{AccountStatus, DocumentVersion, Email, UserId};
 use time::OffsetDateTime;
 
 use crate::modules::auth::TermsVersions;
@@ -45,6 +45,9 @@ pub trait UserRepository: Send + Sync {
         user: NewUser,
         acceptances: Vec<Acceptance>,
     ) -> Result<User, PortError>;
+    async fn find_account_status(&self, id: UserId) -> Result<Option<AccountStatus>, PortError>;
+    /// Cancela a exclusão agendada: a conta volta a `ativa` e o prazo é apagado.
+    async fn cancel_scheduled_deletion(&self, id: UserId) -> Result<(), PortError>;
     async fn latest_accepted(&self, id: UserId) -> Result<Option<TermsVersions>, PortError>;
     async fn record_acceptances(
         &self,

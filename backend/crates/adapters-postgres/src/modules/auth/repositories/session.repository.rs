@@ -1,7 +1,7 @@
 use application::modules::auth::{NewSession, SessionRecord, SessionRepository};
 use application::shared::PortError;
 use async_trait::async_trait;
-use domain::modules::auth::{SessionId, UserId};
+use domain::modules::auth::{AccountStatus, SessionId, UserId};
 use sqlx::Row;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -37,8 +37,9 @@ impl SessionRepository for PgStore {
         now: OffsetDateTime,
     ) -> Result<Option<SessionRecord>, PortError> {
         let row = sqlx::query(
-            "SELECT id, user_id, created_at, expires_at FROM sessions
-             WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2",
+            "SELECT s.id, s.user_id, s.created_at, s.expires_at, u.status, u.is_staff
+             FROM sessions s JOIN users u ON u.id = s.user_id
+             WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2",
         )
         .bind(token_hash)
         .bind(now)
@@ -46,11 +47,16 @@ impl SessionRepository for PgStore {
         .await
         .map_err(infra)?;
         row.map(|row| {
+            let status: String = row.try_get("status").map_err(infra)?;
             Ok(SessionRecord {
                 id: SessionId(row.try_get::<Uuid, _>("id").map_err(infra)?),
                 user_id: UserId(row.try_get::<Uuid, _>("user_id").map_err(infra)?),
                 created_at: row.try_get("created_at").map_err(infra)?,
                 expires_at: row.try_get("expires_at").map_err(infra)?,
+                account_status: AccountStatus::parse(&status).map_err(|error| {
+                    PortError::Infra(format!("stored status is invalid: {error}"))
+                })?,
+                is_staff: row.try_get("is_staff").map_err(infra)?,
             })
         })
         .transpose()

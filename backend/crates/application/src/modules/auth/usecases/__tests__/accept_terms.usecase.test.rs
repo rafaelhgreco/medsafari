@@ -1,4 +1,5 @@
 use super::*;
+use domain::modules::auth::AccountStatus;
 use domain::modules::auth::UserId;
 
 use crate::modules::auth::{MockIdGenerator, MockTermsPolicy, MockTokenHasher, MockUserRepository};
@@ -63,6 +64,8 @@ fn principal() -> Principal {
         user_id: UserId(Uuid::from_u128(1)),
         session_id: SessionId(Uuid::from_u128(2)),
         terms_pending: true,
+        account_status: AccountStatus::Ativa,
+        is_staff: false,
     }
 }
 

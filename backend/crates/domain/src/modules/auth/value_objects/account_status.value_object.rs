@@ -1,4 +1,4 @@
-use crate::modules::account::AccountError;
+use crate::modules::auth::AccountError;
 
 /// Situação da conta. Só `Ativa` usa todas as funções da área logada.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

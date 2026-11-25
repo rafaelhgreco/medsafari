@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use domain::modules::auth::{SessionId, UserId};
+use domain::modules::auth::{AccountStatus, SessionId, UserId};
 use time::OffsetDateTime;
 
 use crate::shared::PortError;
@@ -20,6 +20,8 @@ pub struct SessionRecord {
     pub user_id: UserId,
     pub created_at: OffsetDateTime,
     pub expires_at: OffsetDateTime,
+    pub account_status: AccountStatus,
+    pub is_staff: bool,
 }
 
 #[cfg_attr(any(test, feature = "mocks"), mockall::automock)]

@@ -1,4 +1,4 @@
-use crate::modules::account::AccountStatus;
+use crate::modules::auth::AccountStatus;
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum AccountError {
