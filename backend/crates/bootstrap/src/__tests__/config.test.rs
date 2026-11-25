@@ -21,6 +21,7 @@ fn valid() -> Vec<(&'static str, &'static str)> {
         ("AUTH_SECRET", SECRET),
         ("TERMS_VERSION", "2"),
         ("PRIVACY_VERSION", "3"),
+        ("PUBLIC_DISPLAY_TERMS_VERSION", "5"),
         ("APP_ENV", "dev"),
     ]
 }
@@ -167,4 +168,34 @@ fn ac_02_br_01_blank_listen_addr_falls_back_to_the_default() {
     let config = Config::from_lookup(lookup(&pairs)).unwrap();
 
     assert_eq!(config.listen_addr.port(), 3000);
+}
+
+#[test]
+fn ac_46_br_29_config_requires_the_public_display_terms_version() {
+    assert_eq!(
+        Config::from_lookup(lookup(&without("PUBLIC_DISPLAY_TERMS_VERSION"))).unwrap_err(),
+        ConfigError::Missing("PUBLIC_DISPLAY_TERMS_VERSION")
+    );
+    let mut blank = without("PUBLIC_DISPLAY_TERMS_VERSION");
+    blank.push(("PUBLIC_DISPLAY_TERMS_VERSION", "  "));
+    assert_eq!(
+        Config::from_lookup(lookup(&blank)).unwrap_err(),
+        ConfigError::Missing("PUBLIC_DISPLAY_TERMS_VERSION")
+    );
+    let config = Config::from_lookup(lookup(&valid())).unwrap();
+    assert_eq!(config.public_display_terms_version, "5");
+}
+
+#[test]
+fn ac_28_br_22_storage_dir_defaults_to_storage_and_can_be_overridden() {
+    let config = Config::from_lookup(lookup(&valid())).unwrap();
+    assert_eq!(config.storage_dir, std::path::PathBuf::from("./storage"));
+
+    let mut pairs = valid();
+    pairs.push(("STORAGE_DIR", "/var/lib/medsafari"));
+    let config = Config::from_lookup(lookup(&pairs)).unwrap();
+    assert_eq!(
+        config.storage_dir,
+        std::path::PathBuf::from("/var/lib/medsafari")
+    );
 }

@@ -17,6 +17,7 @@ fn test_router() -> axum::Router {
             "AUTH_SECRET" => Some("0123456789abcdef0123456789abcdef"),
             "TERMS_VERSION" => Some("2"),
             "PRIVACY_VERSION" => Some("2"),
+            "PUBLIC_DISPLAY_TERMS_VERSION" => Some("2"),
             "APP_ENV" => Some("dev"),
             _ => None,
         }

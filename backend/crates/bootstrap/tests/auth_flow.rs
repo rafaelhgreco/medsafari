@@ -81,6 +81,7 @@ async fn world() -> World {
             "AUTH_SECRET" => Some("0123456789abcdef0123456789abcdef"),
             "TERMS_VERSION" => Some("1"),
             "PRIVACY_VERSION" => Some("1"),
+            "PUBLIC_DISPLAY_TERMS_VERSION" => Some("1"),
             "APP_ENV" => Some("dev"),
             _ => None,
         }

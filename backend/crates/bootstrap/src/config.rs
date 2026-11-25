@@ -1,6 +1,7 @@
 //! Configuração lida do ambiente. Nada de regra de negócio.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 
 use crate::dotenv::Env;
 
@@ -22,6 +23,10 @@ pub struct Config {
     pub auth_secret: String,
     pub terms_version: String,
     pub privacy_version: String,
+    /// Versão vigente do termo de exibição pública.
+    pub public_display_terms_version: String,
+    /// Pasta privada dos comprovantes e das exportações.
+    pub storage_dir: PathBuf,
     pub trusted_ip_header: Option<String>,
     pub email: EmailProvider,
 }
@@ -46,6 +51,7 @@ pub enum ConfigError {
 
 const MIN_SECRET_LEN: usize = 32;
 const DEFAULT_APP_BASE_URL: &str = "http://localhost:4200";
+const DEFAULT_STORAGE_DIR: &str = "./storage";
 
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
@@ -72,6 +78,7 @@ impl Config {
         }
         let terms_version = required("TERMS_VERSION")?;
         let privacy_version = required("PRIVACY_VERSION")?;
+        let public_display_terms_version = required("PUBLIC_DISPLAY_TERMS_VERSION")?;
         let email = match required("APP_ENV")?.as_str() {
             "dev" => EmailProvider::DevLog,
             "prod" => return Err(ConfigError::NoEmailProvider),
@@ -84,6 +91,10 @@ impl Config {
             auth_secret,
             terms_version,
             privacy_version,
+            public_display_terms_version,
+            storage_dir: PathBuf::from(
+                get("STORAGE_DIR").unwrap_or_else(|| DEFAULT_STORAGE_DIR.to_string()),
+            ),
             trusted_ip_header: get("TRUSTED_IP_HEADER"),
             email,
         })
