@@ -57,10 +57,15 @@ async fn br_01_migrations_create_every_table() {
         tables,
         [
             "attempts",
+            "badges",
             "code_attempt_log",
             "crm_registrations",
+            "data_exports",
+            "email_domain_requests",
+            "institutional_email_challenges",
             "login_requests",
             "medical_specialties",
+            "notifications",
             "pending_signups",
             "postgraduates",
             "profiles",
@@ -69,7 +74,8 @@ async fn br_01_migrations_create_every_table() {
             "terms_acceptances",
             "universities",
             "university_email_domains",
-            "users"
+            "users",
+            "verifications"
         ]
     );
 }
@@ -130,6 +136,9 @@ async fn br_01_applied_migrations_lists_every_file_in_order() {
             (2, "attempts".to_string()),
             (3, "account status".to_string()),
             (4, "profiles and reference".to_string()),
+            (5, "reference seed".to_string()),
+            (6, "verifications and badges".to_string()),
+            (7, "notifications and exports".to_string()),
         ]
     );
 }
@@ -287,7 +296,7 @@ async fn br_06_schema_rejects_residency_ending_before_it_starts() {
     let db = test_db().await;
     let user = insert_user(&db.pool, "ana@exemplo.com").await.unwrap();
     let specialty: Uuid = sqlx::query_scalar(
-        "INSERT INTO medical_specialties (name) VALUES ('Cardiologia') RETURNING id",
+        "INSERT INTO medical_specialties (name) VALUES ('Especialidade de teste') RETURNING id",
     )
     .fetch_one(&db.pool)
     .await
@@ -324,4 +333,152 @@ async fn ac_08_br_05_schema_profile_cannot_have_listed_and_foreign_university() 
     .await;
 
     assert!(result.is_err());
+}
+
+async fn insert_crm_verification(
+    pool: &sqlx::PgPool,
+    user: Uuid,
+    status: &str,
+    number: &str,
+    uf: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO verifications
+            (id, user_id, item_type, item_id, method, status, submitted_at, crm_number, crm_uf)
+         VALUES ($1, $2, 'crm', $3, 'carteira_crm', $4, now(), $5, $6)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(user)
+    .bind(Uuid::new_v4())
+    .bind(status)
+    .bind(number)
+    .bind(uf)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
+#[tokio::test]
+async fn ac_19_br_15_schema_rejects_a_second_verified_crm_for_the_same_number_and_uf() {
+    let db = test_db().await;
+    let first = insert_user(&db.pool, "a@exemplo.com").await.unwrap();
+    let second = insert_user(&db.pool, "b@exemplo.com").await.unwrap();
+    insert_crm_verification(&db.pool, first, "aprovado", "12345", "SP")
+        .await
+        .unwrap();
+
+    let result = insert_crm_verification(&db.pool, second, "aprovado", "12345", "SP").await;
+
+    assert!(is_unique_violation(&result.unwrap_err()));
+}
+
+#[tokio::test]
+async fn ac_19_br_15_schema_allows_pending_and_other_uf_next_to_a_verified_crm() {
+    let db = test_db().await;
+    let first = insert_user(&db.pool, "a@exemplo.com").await.unwrap();
+    let second = insert_user(&db.pool, "b@exemplo.com").await.unwrap();
+    insert_crm_verification(&db.pool, first, "aprovado", "12345", "SP")
+        .await
+        .unwrap();
+
+    assert!(
+        insert_crm_verification(&db.pool, second, "pendente", "12345", "SP")
+            .await
+            .is_ok()
+    );
+    assert!(
+        insert_crm_verification(&db.pool, second, "aprovado", "12345", "RJ")
+            .await
+            .is_ok()
+    );
+}
+
+#[tokio::test]
+async fn br_07_schema_rejects_unknown_verification_status() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "a@exemplo.com").await.unwrap();
+
+    let result = insert_crm_verification(&db.pool, user, "talvez", "1", "SP").await;
+
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn ac_39_br_08_schema_cascades_verifications_and_badges_on_user_delete() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "a@exemplo.com").await.unwrap();
+    insert_crm_verification(&db.pool, user, "aprovado", "1", "SP")
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO badges (id, user_id, type, verification_id)
+         SELECT gen_random_uuid(), user_id, 'medico', id FROM verifications",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO notifications (user_id, kind) VALUES ($1, 'proof_received')")
+        .bind(user)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let left: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM verifications) + (SELECT count(*) FROM badges)
+              + (SELECT count(*) FROM notifications)",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[tokio::test]
+async fn br_05_br_12_schema_seed_has_universities_with_domains_and_specialties() {
+    let db = test_db().await;
+
+    let with_domain: i64 =
+        sqlx::query_scalar("SELECT count(DISTINCT university_id) FROM university_email_domains")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    let specialties: i64 = sqlx::query_scalar("SELECT count(*) FROM medical_specialties")
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+
+    assert!(with_domain >= 3);
+    assert!(specialties >= 5);
+}
+
+#[tokio::test]
+async fn ac_63_br_41_schema_stores_exports_and_unread_notifications() {
+    let db = test_db().await;
+    let user = insert_user(&db.pool, "a@exemplo.com").await.unwrap();
+    sqlx::query(
+        "INSERT INTO data_exports (id, user_id, file_key, requested_at, expires_at)
+         VALUES ($1, $2, 'export-1', now(), now() + interval '7 days')",
+    )
+    .bind(Uuid::new_v4())
+    .bind(user)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    let (kind, unread): (String, bool) = sqlx::query_as(
+        "INSERT INTO notifications (user_id, kind, payload) VALUES ($1, 'export_ready', '{\"a\":\"b\"}')
+         RETURNING kind, read_at IS NULL",
+    )
+    .bind(user)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+
+    assert_eq!((kind.as_str(), unread), ("export_ready", true));
 }
