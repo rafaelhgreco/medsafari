@@ -98,3 +98,75 @@ async fn ac_01_br_01_router_serves_the_openapi_document_with_auth_routes() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert!(json["paths"]["/api/auth/verify"]["post"].is_object());
 }
+
+#[tokio::test]
+async fn br_35_router_requires_session_on_the_account_and_staff_routes() {
+    for (method, uri) in [
+        ("GET", "/api/profile"),
+        ("PUT", "/api/profile"),
+        ("GET", "/api/badges"),
+        ("GET", "/api/verifications"),
+        ("POST", "/api/verifications/institutional-email"),
+        ("GET", "/api/privacy/preview"),
+        ("POST", "/api/account/deactivate"),
+        ("GET", "/api/notifications"),
+        ("GET", "/api/reference/universities"),
+        ("GET", "/api/staff/verifications"),
+        ("GET", "/api/staff/domain-requests"),
+        (
+            "POST",
+            "/api/staff/users/00000000-0000-0000-0000-000000000001/fraud",
+        ),
+    ] {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .body(Body::empty())
+            .unwrap();
+
+        let response = test_router().oneshot(request).await.unwrap();
+
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "{method} {uri}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn ac_47_br_30_the_public_author_route_exists_and_needs_no_session() {
+    let request = Request::builder()
+        .uri("/api/authors/isto-nao-e-um-uuid")
+        .body(Body::empty())
+        .unwrap();
+
+    let response = test_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn br_35_the_openapi_document_lists_the_account_staff_and_public_routes() {
+    let request = Request::builder()
+        .uri("/api-docs/openapi.json")
+        .body(Body::empty())
+        .unwrap();
+
+    let response = test_router().oneshot(request).await.unwrap();
+
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    for (path, method) in [
+        ("/api/profile", "put"),
+        ("/api/verifications", "post"),
+        ("/api/privacy/display-mode", "put"),
+        ("/api/authors/{public_id}", "get"),
+        ("/api/account/exports/{id}/download", "get"),
+        ("/api/notifications/{id}/read", "post"),
+        ("/api/staff/verifications/{id}/approve", "post"),
+        ("/api/staff/users/{user_id}/fraud", "post"),
+    ] {
+        assert!(json["paths"][path][method].is_object(), "{method} {path}");
+    }
+}
