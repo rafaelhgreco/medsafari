@@ -1,0 +1,190 @@
+# Fluxo 3: verificação (comprovantes e e-mail institucional)
+#
+#   Enviar a carteira do CRM, acompanhar o status e verificar a matrícula pelo e-mail institucional.
+#   A equipe decide os pedidos em 06-equipe.http; depois confira os selos em 04-selos-e-privacidade.http.
+#   Comprovante: PDF, JPG ou PNG de até 5 MB (413 acima disso, 415 para outro tipo).
+#   Troque ./carteira.pdf por um arquivo de verdade.
+#
+# Este arquivo é autocontido: o REST Client não compartilha variáveis entre arquivos.
+# Veja docs/requests/README.md para a ordem dos arquivos e as convenções.
+
+@host = http://127.0.0.1:3000
+@email = verificacao@exemplo.com
+@displayName = Rafael
+
+# Versões dos termos aceitas no cadastro: precisam ser as vigentes (TERMS_VERSION e PRIVACY_VERSION do .env).
+@termos = 1
+@privacidade = 1
+
+###
+# ---- Entrar (a conta) ----
+# Em APP_ENV=dev o link e o código do e-mail aparecem no LOG da API (linha "dev email: access link and code").
+#
+# 1. Pedir acesso. A resposta é sempre a mesma (202), exista a conta ou não.
+# @name requestAccess
+POST {{host}}/api/auth/access-requests
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Confirmar pelo CÓDIGO: um popup pede os 6 dígitos (copie de code="..." no log da API).
+#    E-mail novo: responde terms_required (siga para o passo 3).
+#    E-mail com conta: responde authenticated e a sessão já nasce aqui (pule o passo 3).
+# @name verifyCode
+# @prompt code Código de 6 dígitos (copie de code="..." no log da API)
+POST {{host}}/api/auth/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "{{code}}" }
+
+###
+# 3. Concluir o cadastro (só quando o passo 2 respondeu terms_required).
+@signupToken = {{verifyCode.response.body.$.signup_token}}
+
+# @name signup
+POST {{host}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "signup_token": "{{signupToken}}",
+  "accepted": { "termos": "{{termos}}", "privacidade": "{{privacidade}}" },
+  "display_name": "{{displayName}}"
+}
+
+###
+# A partir daqui as chamadas usam sessionCookie. Se a conta já existia (o passo 2 respondeu
+# authenticated), troque a última linha para @sessionCookie = {{cookieLogin}}.
+@cookieCadastro = {{signup.response.headers.Set-Cookie}}
+@cookieLogin = {{verifyCode.response.headers.Set-Cookie}}
+@sessionCookie = {{cookieCadastro}}
+
+###
+# Pré-requisito do e-mail institucional: perfil com universidade da lista e ano previsto de conclusão.
+# @name universities
+GET {{host}}/api/reference/universities?q=paulo&limit=1
+Cookie: {{sessionCookie}}
+
+###
+PUT {{host}}/api/profile
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "full_name": "Ana Souza",
+  "situation": "estudante",
+  "university_id": "{{universities.response.body.$[0].id}}",
+  "graduation_year": 2028
+}
+
+###
+# ---- CRM: envio da carteira ----
+
+###
+# @name addCrm
+POST {{host}}/api/profile/crm-registrations
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "number": "12345", "uf": "SP" }
+
+###
+# Enviar a carteira para a fila (multipart). 409 se já há um pedido pendente para o item.
+# @name submitCrm
+POST {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+Content-Type: multipart/form-data; boundary=----medsafari
+
+------medsafari
+Content-Disposition: form-data; name="item_type"
+
+crm
+------medsafari
+Content-Disposition: form-data; name="item_id"
+
+{{addCrm.response.body.$.id}}
+------medsafari
+Content-Disposition: form-data; name="file"; filename="carteira.pdf"
+Content-Type: application/pdf
+
+< ./carteira.pdf
+------medsafari--
+
+###
+# Situação de cada item: nao_enviado, pendente, aprovado, recusado (com motivo) ou revogado.
+# Recusado e revogado podem reenviar (can_resubmit).
+GET {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+
+###
+# ---- Matrícula pelo e-mail institucional (sem fila manual) ----
+
+###
+# Pede o código para o e-mail da universidade do perfil (o código vai para o log da API em dev).
+# 409 "Domain Not Listed": o domínio não está na lista; envie um comprovante de matrícula e o pedido
+# de inclusão do domínio fica registrado para a equipe.
+POST {{host}}/api/verifications/institutional-email
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email": "ana@usp.br" }
+
+###
+# Confirma o código: aprova a matrícula e concede o selo de Estudante (válido até a conclusão prevista + 1 ano).
+# 422 com attempts_remaining se errar; 410 se expirou ou já foi usado; 429 depois de 5 erros.
+# @prompt institutionalCode Código de 6 dígitos do e-mail institucional (log da API)
+POST {{host}}/api/verifications/institutional-email/confirm
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "email": "ana@usp.br", "code": "{{institutionalCode}}" }
+
+###
+# ---- Matrícula pelo comprovante (fila manual) ----
+# item_id da matrícula e da especialidade é o id do próprio usuário (veja GET /api/verifications).
+# Cole abaixo o id do usuário (campo item_id de "matricula" em GET /api/verifications).
+@enrollmentItemId = 00000000-0000-0000-0000-000000000000
+
+# @name submitEnrollment
+POST {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+Content-Type: multipart/form-data; boundary=----medsafari
+
+------medsafari
+Content-Disposition: form-data; name="item_type"
+
+matricula
+------medsafari
+Content-Disposition: form-data; name="item_id"
+
+{{enrollmentItemId}}
+------medsafari
+Content-Disposition: form-data; name="file"; filename="matricula.pdf"
+Content-Type: application/pdf
+
+< ./carteira.pdf
+------medsafari--
+
+###
+# ---- Casos de erro ----
+
+###
+# Tipo de arquivo não aceito: 415.
+POST {{host}}/api/verifications
+Cookie: {{sessionCookie}}
+Content-Type: multipart/form-data; boundary=----medsafari
+
+------medsafari
+Content-Disposition: form-data; name="item_type"
+
+crm
+------medsafari
+Content-Disposition: form-data; name="item_id"
+
+{{addCrm.response.body.$.id}}
+------medsafari
+Content-Disposition: form-data; name="file"; filename="x.txt"
+Content-Type: application/pdf
+
+isto nao e um pdf
+------medsafari--

@@ -255,20 +255,22 @@ Limites: 3 envios por 15 minutos e 10 por dia por e-mail; 20 envios por hora por
    ```
    Resposta 204; o `sync` volta a funcionar. Enviar a versão errada dá 422 `Terms Version Mismatch`.
 
-## 9. Usar o arquivo `docs/requests.http`
+## 9. Usar os roteiros em `docs/requests/`
 
-O arquivo é um roteiro **encadeado** para a extensão REST Client do VS Code (`humao.rest-client`): você clica em "Send Request" de cima para baixo e cada chamada guarda o que as próximas precisam.
+A pasta tem um arquivo `.http` por fluxo (acesso e sessão, perfil, verificação, selos e privacidade, conta, equipe), para a extensão REST Client do VS Code (`humao.rest-client`). Você clica em "Send Request" de cima para baixo e cada chamada guarda o que as próximas precisam. A tabela de arquivos, a ordem sugerida e as convenções estão em [`docs/requests/README.md`](requests/README.md).
+
+Pontos que valem aqui:
 
 | O que | Como o arquivo resolve |
 |---|---|
-| E-mail, nome, versões dos termos, ids de tentativa | variáveis no topo (`@email`, `@termos`, ...): edite lá uma vez |
-| `signup_token` do `verify` | `# @name verifyCode` e `{{verifyCode.response.body.$.signup_token}}`: vai sozinho para o `signup` |
-| Cookie da sessão | `# @name signup` e `Cookie: {{signup.response.headers.Set-Cookie}}`: vai sozinho para todas as chamadas autenticadas |
+| E-mail, nome, versões dos termos | variáveis no topo de **cada** arquivo (`@email`, `@termos`, ...): o REST Client não compartilha variáveis entre arquivos |
+| `signup_token`, ids recém-criados, `public_id`, primeiro item da fila da equipe | `# @name` e `{{nome.response.body.$...}}`: vão sozinhos para as chamadas seguintes do mesmo arquivo |
+| Cookie da sessão | `Cookie: {{sessionCookie}}`, lido do `Set-Cookie` da resposta do cadastro ou do login |
 | Código de 6 dígitos e token do link | `# @prompt`: um popup pede o valor. Em `APP_ENV=dev` eles só existem no **log da API**, então não dá para encadear |
 
-**Por que o cookie é enviado "na mão".** O cookie `session` é `Secure`, e o REST Client (0.25.1, que usa `tough-cookie` 3.x) não reenvia cookie `Secure` por `http`, nem para `localhost` ou `127.0.0.1`: o cookie "guardado" por ele nunca chegaria à API e todas as rotas autenticadas dariam 401. O arquivo lê o `Set-Cookie` da resposta e o devolve no cabeçalho `Cookie`; a API ignora os atributos extras (`HttpOnly`, `Expires`, ...) e usa só o par `session=...`. (Isto vale só para o REST Client; o `curl` reenvia o cookie normalmente, como no passo 5.)
+**Por que o cookie é enviado "na mão".** O cookie `session` é `Secure`, e o REST Client (0.25.1, que usa `tough-cookie` 3.x) não reenvia cookie `Secure` por `http`, nem para `localhost` ou `127.0.0.1`: o cookie "guardado" por ele nunca chegaria à API e todas as rotas autenticadas dariam 401. Os arquivos leem o `Set-Cookie` da resposta e o devolvem no cabeçalho `Cookie`; a API ignora os atributos extras (`HttpOnly`, `Expires`, ...) e usa só o par `session=...`. (Isto vale só para o REST Client; o `curl` reenvia o cookie normalmente, como no passo 5.)
 
-Se uma variável aparecer literalmente como `{{...}}` na chamada enviada, a chamada que a produz ainda não foi enviada; passe o mouse sobre ela para ver o motivo. O cliente HTTP do JetBrains lê o mesmo formato de requisição, mas usa outra sintaxe para encadear (scripts de resposta), então o roteiro vale para o REST Client.
+Se uma variável aparecer literalmente como `{{...}}` na chamada enviada, a chamada que a produz ainda não foi enviada; passe o mouse sobre ela para ver o motivo. O cliente HTTP do JetBrains lê o mesmo formato de requisição, mas usa outra sintaxe para encadear (scripts de resposta), então os roteiros valem para o REST Client.
 
 ## 10. Rodar os testes
 
