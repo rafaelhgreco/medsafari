@@ -132,3 +132,22 @@ async fn br_37_a_deactivated_account_cannot_schedule_deletion_without_reactivati
 
     assert!(matches!(result, Err(AccountAppError::Access(_))));
 }
+
+/// Questões em contestação são do módulo de questões, que ainda não existe. A regra é que
+/// elas não barram a exclusão: o caso de uso só conhece conta, usuário, avisos e relógio,
+/// e os mocks estritos falham se ele consultar qualquer outra coisa antes de agendar.
+#[tokio::test]
+async fn ac_61_br_39_deletion_is_not_blocked_by_open_disputes() {
+    let mut accounts = MockAccountRepository::new();
+    accounts
+        .expect_set_status()
+        .withf(|_, status, due, _| *status == AccountStatus::ExclusaoAgendada && due.is_some())
+        .times(1)
+        .returning(|_, _, _, _| Ok(()));
+
+    let result = service(accounts, silent_dispatch())
+        .execute(&principal(AccountStatus::Ativa), "ana@exemplo.com")
+        .await;
+
+    assert_eq!(result.unwrap(), NOW + Duration::days(30));
+}
