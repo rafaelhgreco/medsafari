@@ -6,16 +6,22 @@ use application::modules::health::GetHealth;
 use axum::{
     Router,
     middleware::from_fn_with_state,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 
-use crate::AuthApi;
 use crate::modules::auth::{
     accept_terms, access_request, logout, logout_all, require_session, session_info, signup, verify,
 };
+use crate::modules::badges::list_badges;
 use crate::modules::health::health;
+use crate::modules::profile::{
+    add_crm_registration, add_postgraduate, add_residency, get_profile, list_specialties,
+    list_universities, remove_crm_registration, remove_postgraduate, remove_residency,
+    update_profile,
+};
 use crate::modules::progress::{record_attempt, sync_progress};
 use crate::openapi::openapi;
+use crate::{AccountApi, AuthApi};
 
 pub fn router(use_case: Arc<GetHealth>) -> Router {
     Router::new()
@@ -39,6 +45,29 @@ pub fn auth_router(api: Arc<AuthApi>) -> Router {
         .route("/api/auth/verify", post(verify))
         .route("/api/auth/signup", post(signup))
         .merge(protected)
+        .with_state(api)
+}
+
+/// Rotas da área da conta (`/api/profile/*`, `/api/reference/*`, `/api/badges`); todas exigem sessão.
+pub fn account_router(api: Arc<AccountApi>) -> Router {
+    Router::new()
+        .route("/api/profile", get(get_profile).put(update_profile))
+        .route("/api/profile/crm-registrations", post(add_crm_registration))
+        .route(
+            "/api/profile/crm-registrations/{id}",
+            delete(remove_crm_registration),
+        )
+        .route("/api/profile/residencies", post(add_residency))
+        .route("/api/profile/residencies/{id}", delete(remove_residency))
+        .route("/api/profile/postgraduates", post(add_postgraduate))
+        .route(
+            "/api/profile/postgraduates/{id}",
+            delete(remove_postgraduate),
+        )
+        .route("/api/reference/universities", get(list_universities))
+        .route("/api/reference/specialties", get(list_specialties))
+        .route("/api/badges", get(list_badges))
+        .layer(from_fn_with_state(api.sessions.clone(), require_session))
         .with_state(api)
 }
 

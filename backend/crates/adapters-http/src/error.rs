@@ -1,5 +1,7 @@
-use application::modules::auth::SessionError;
+use application::modules::auth::{AccessError, SessionError};
+use application::modules::badges::BadgesAppError;
 use application::modules::health::GetHealthError;
+use application::modules::profile::ProfileAppError;
 use application::modules::progress::ProgressError;
 use axum::{
     Json,
@@ -91,6 +93,62 @@ impl IntoResponse for ApiError {
             Json(problem),
         )
             .into_response()
+    }
+}
+
+pub(crate) fn forbidden(title: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::problem(StatusCode::FORBIDDEN, title, detail)
+}
+
+pub(crate) fn not_found(title: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::problem(StatusCode::NOT_FOUND, title, detail)
+}
+
+pub(crate) fn conflict(title: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::problem(StatusCode::CONFLICT, title, detail)
+}
+
+pub(crate) fn unprocessable(title: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::problem(StatusCode::UNPROCESSABLE_ENTITY, title, detail)
+}
+
+/// Conta desativada ou fora da equipe: a ação é negada, não escondida.
+pub(crate) fn access_error(error: AccessError) -> ApiError {
+    match error {
+        AccessError::AccountNotActive => forbidden(
+            "Account Not Active",
+            "Reactivate the account to use this feature.",
+        ),
+        AccessError::NotStaff => forbidden("Staff Only", "Only the staff can do this."),
+    }
+}
+
+pub(crate) fn profile_error(error: ProfileAppError) -> ApiError {
+    match error {
+        ProfileAppError::Access(error) => access_error(error),
+        ProfileAppError::Invalid(error) => unprocessable("Invalid Profile Data", error.to_string()),
+        ProfileAppError::NameLocked => conflict(
+            "Name Locked",
+            "The full name is locked after the CRM was verified.",
+        ),
+        ProfileAppError::UnknownReference => unprocessable(
+            "Unknown Reference",
+            "The university or specialty does not exist.",
+        ),
+        ProfileAppError::ConflictingUniversity => unprocessable(
+            "Conflicting University",
+            "Send either a listed university or a free-text one, not both.",
+        ),
+        ProfileAppError::Duplicate => conflict("Duplicate Entry", "This entry already exists."),
+        ProfileAppError::NotFound => not_found("Not Found", "The entry does not exist."),
+        ProfileAppError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn badges_error(error: BadgesAppError) -> ApiError {
+    match error {
+        BadgesAppError::Access(error) => access_error(error),
+        BadgesAppError::Infra(_) => ApiError::Internal,
     }
 }
 

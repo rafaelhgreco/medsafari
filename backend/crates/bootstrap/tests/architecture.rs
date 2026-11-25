@@ -126,6 +126,7 @@ const ROOT_FILES: &[&str] = &[
     "state.rs",
     "account_state.rs",
     "staff_state.rs",
+    "account_test_support.rs",
     "openapi.rs",
     "error.rs",
     "json.rs",

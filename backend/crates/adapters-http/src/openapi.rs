@@ -10,7 +10,16 @@ use crate::modules::auth::{
     __path_session_info, __path_signup, __path_verify, AcceptTermsBody, AcceptedResponse,
     AccessRequestBody, SessionResponse, SignupBody, TermsDto, VerifyBody, VerifyResponse,
 };
+use crate::modules::badges::{__path_list_badges, BadgeDto, BadgesResponse};
 use crate::modules::health::{__path_health, HealthResponse};
+use crate::modules::profile::{
+    __path_add_crm_registration, __path_add_postgraduate, __path_add_residency, __path_get_profile,
+    __path_list_specialties, __path_list_universities, __path_remove_crm_registration,
+    __path_remove_postgraduate, __path_remove_residency, __path_update_profile,
+    AddCrmRegistrationBody, AddPostgraduateBody, AddResidencyBody, CrmRegistrationDto,
+    PostgraduateDto, ProfileFieldsDto, ProfileResponse, ProfileSummaryResponse, ResidencyDto,
+    SpecialtyDto, UniversityDto, UpdateProfileBody,
+};
 use crate::modules::progress::{
     __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
 };
@@ -41,7 +50,18 @@ impl Modify for SessionCookie {
         logout,
         logout_all,
         sync_progress,
-        record_attempt
+        record_attempt,
+        get_profile,
+        update_profile,
+        add_crm_registration,
+        remove_crm_registration,
+        add_residency,
+        remove_residency,
+        add_postgraduate,
+        remove_postgraduate,
+        list_universities,
+        list_specialties,
+        list_badges
     ),
     components(schemas(
         HealthResponse,
@@ -56,7 +76,21 @@ impl Modify for SessionCookie {
         AcceptTermsBody,
         AttemptDto,
         SyncBody,
-        SyncResponse
+        SyncResponse,
+        ProfileFieldsDto,
+        ProfileResponse,
+        ProfileSummaryResponse,
+        UpdateProfileBody,
+        CrmRegistrationDto,
+        AddCrmRegistrationBody,
+        ResidencyDto,
+        AddResidencyBody,
+        PostgraduateDto,
+        AddPostgraduateBody,
+        UniversityDto,
+        SpecialtyDto,
+        BadgeDto,
+        BadgesResponse
     ))
 )]
 pub struct ApiDoc;
