@@ -16,4 +16,6 @@ pub trait ProfileRepository: Send + Sync {
     async fn find(&self, user_id: UserId) -> Result<Option<StoredProfile>, PortError>;
     /// Grava os campos do perfil (cria a linha se for o primeiro uso); não mexe na trava do nome.
     async fn save(&self, user_id: UserId, profile: &Profile) -> Result<(), PortError>;
+    /// Trava o nome completo; só uma nova verificação o destrava.
+    async fn lock_full_name(&self, user_id: UserId) -> Result<(), PortError>;
 }

@@ -18,7 +18,7 @@ impl EvidenceFile {
         if bytes.len() > MAX_BYTES {
             return Err(VerificationError::FileTooLarge);
         }
-        let detected = detect(bytes).ok_or(VerificationError::UnsupportedFileType)?;
+        let detected = Self::sniff(bytes).ok_or(VerificationError::UnsupportedFileType)?;
         if !declared_content_type.trim().eq_ignore_ascii_case(detected) {
             return Err(VerificationError::UnsupportedFileType);
         }
@@ -26,6 +26,11 @@ impl EvidenceFile {
             content_type: detected,
             len: bytes.len(),
         })
+    }
+
+    /// Tipo do conteúdo pelos primeiros bytes; `None` se não for PDF, JPG ou PNG.
+    pub fn sniff(bytes: &[u8]) -> Option<&'static str> {
+        detect(bytes)
     }
 
     pub fn content_type(&self) -> &'static str {

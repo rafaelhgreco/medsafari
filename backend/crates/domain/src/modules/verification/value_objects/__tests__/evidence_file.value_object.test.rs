@@ -60,3 +60,11 @@ fn ac_28_br_22_rejects_empty_file_and_accepts_exactly_5mb() {
     );
     assert!(EvidenceFile::validate(&exact, "application/pdf").is_ok());
 }
+
+#[test]
+fn ac_30_br_22_content_type_is_sniffed_from_the_bytes() {
+    assert_eq!(EvidenceFile::sniff(PDF), Some("application/pdf"));
+    assert_eq!(EvidenceFile::sniff(PNG), Some("image/png"));
+    assert_eq!(EvidenceFile::sniff(JPG), Some("image/jpeg"));
+    assert_eq!(EvidenceFile::sniff(b"texto"), None);
+}

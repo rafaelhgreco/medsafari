@@ -1,22 +1,26 @@
 mod errors;
 mod ports;
 mod repositories;
+mod services;
 mod usecases;
 
-pub use errors::VerificationAppError;
+pub use errors::{DecisionError, VerificationAppError};
 pub use ports::FileStorage;
 #[cfg(any(test, feature = "mocks"))]
 pub use ports::MockFileStorage;
 pub use repositories::{
-    EmailDomainRepository, InstitutionalEmailChallengeRepository, NewEvidence,
-    VerificationRepository,
+    EmailDomainRepository, InstitutionalEmailChallengeRepository, NewEvidence, StoredVerification,
+    SuspensionRepository, VerificationRepository,
 };
 #[cfg(any(test, feature = "mocks"))]
 pub use repositories::{
-    MockEmailDomainRepository, MockInstitutionalEmailChallengeRepository,
+    MockEmailDomainRepository, MockInstitutionalEmailChallengeRepository, MockSuspensionRepository,
     MockVerificationRepository,
 };
+pub use services::DecisionNotifier;
 pub use usecases::{
-    ConfirmInstitutionalCode, ItemStatus, ListMyVerifications, PurgeExpiredEvidence,
-    RequestInstitutionalCode, SubmitInput, SubmitVerification,
+    ApproveInput, ConfirmFraud, ConfirmInstitutionalCode, DecideVerification,
+    GetVerificationForReview, ItemStatus, ListMyVerifications, ListVerificationQueue,
+    PurgeExpiredEvidence, QueueItem, RequestInstitutionalCode, ReviewFile, ReviewView,
+    RevokeVerification, SubmitInput, SubmitVerification,
 };
