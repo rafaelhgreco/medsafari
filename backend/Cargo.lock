@@ -26,6 +26,7 @@ dependencies = [
  "application",
  "async-trait",
  "domain",
+ "serde_json",
  "sqlx",
  "testcontainers-modules",
  "time",
