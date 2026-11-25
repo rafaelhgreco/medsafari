@@ -3,7 +3,7 @@ use application::modules::badges::BadgesAppError;
 use application::modules::health::GetHealthError;
 use application::modules::profile::ProfileAppError;
 use application::modules::progress::ProgressError;
-use application::modules::verification::VerificationAppError;
+use application::modules::verification::{DecisionError, VerificationAppError};
 use axum::{
     Json,
     http::{StatusCode, header},
@@ -224,6 +224,50 @@ pub(crate) fn verification_error(error: VerificationAppError) -> ApiError {
         ),
         VerificationAppError::Badges(error) => badges_error(error),
         VerificationAppError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn decision_error(error: DecisionError) -> ApiError {
+    match error {
+        DecisionError::Access(error) => access_error(error),
+        DecisionError::Invalid(error) => unprocessable("Invalid Decision", error.to_string()),
+        DecisionError::NotFound => not_found("Not Found", "The verification does not exist."),
+        DecisionError::SourceUnavailable => conflict(
+            "Source Unavailable",
+            "The CFM lookup was not completed, so nothing was decided. Try again later.",
+        ),
+        DecisionError::Conflict => conflict(
+            "CRM Conflict",
+            "This CRM is already verified in another account.",
+        ),
+        DecisionError::NotActive => {
+            unprocessable("CRM Not Active", "Only an active CRM grants the badge.")
+        }
+        DecisionError::NameMismatch => unprocessable(
+            "Name Mismatch",
+            "The profile name does not match the registry name.",
+        ),
+        DecisionError::DeclarationExpired => unprocessable(
+            "Declaration Expired",
+            "The declaration is older than 90 days; reject it as expired.",
+        ),
+        DecisionError::NotEligible => {
+            unprocessable("Not Eligible", "The item does not qualify for a badge.")
+        }
+        DecisionError::MissingSpecialty => unprocessable(
+            "Specialty Required",
+            "Inform the specialty of the certificate.",
+        ),
+        DecisionError::GraduationYearRequired => unprocessable(
+            "Graduation Year Required",
+            "The profile needs the expected graduation year.",
+        ),
+        DecisionError::AlreadyDecided => conflict(
+            "Already Decided",
+            "The verification is not in a state that allows this decision.",
+        ),
+        DecisionError::Badges(error) => badges_error(error),
+        DecisionError::Infra(_) => ApiError::Internal,
     }
 }
 

@@ -457,3 +457,31 @@ async fn ac_44_br_28_suspend_revokes_sessions_and_sets_status() {
     assert!(store.find_active("h:b", NOW).await.unwrap().is_none());
     assert!(store.find_active("h:c", NOW).await.unwrap().is_some());
 }
+
+#[tokio::test]
+async fn ac_13_br_43_recent_requests_group_by_domain_most_asked_first() {
+    let (store, db) = store().await;
+    let first = user(&db, "a@exemplo.com").await;
+    let second = user(&db, "b@exemplo.com").await;
+    store
+        .record_request(first, "nova.edu.br".into(), NOW - Duration::days(2))
+        .await
+        .unwrap();
+    store
+        .record_request(second, "nova.edu.br".into(), NOW)
+        .await
+        .unwrap();
+    store
+        .record_request(first, "rara.edu.br".into(), NOW - Duration::days(1))
+        .await
+        .unwrap();
+
+    let found = store.recent_requests(10).await.unwrap();
+
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].domain, "nova.edu.br");
+    assert_eq!(found[0].requests, 2);
+    assert_eq!(found[0].last_requested_at, NOW);
+    assert_eq!(found[1].domain, "rara.edu.br");
+    assert_eq!(store.recent_requests(1).await.unwrap().len(), 1);
+}

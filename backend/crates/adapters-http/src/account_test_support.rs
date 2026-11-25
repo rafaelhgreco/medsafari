@@ -29,7 +29,7 @@ use application::modules::profile::{
 };
 use application::modules::verification::{
     ConfirmFraud, ConfirmInstitutionalCode, DecideVerification, DecisionNotifier,
-    GetVerificationForReview, ListMyVerifications, ListVerificationQueue,
+    GetVerificationForReview, ListDomainRequests, ListMyVerifications, ListVerificationQueue,
     MockEmailDomainRepository, MockFileStorage, MockInstitutionalEmailChallengeRepository,
     MockSuspensionRepository, MockVerificationRepository, RequestInstitutionalCode,
     RevokeVerification, SubmitVerification,
@@ -137,6 +137,10 @@ impl AccountPorts {
         self
     }
 
+    pub fn staff_api(self) -> Arc<StaffApi> {
+        self.build().1
+    }
+
     pub fn account_api(self) -> Arc<AccountApi> {
         self.build().0
     }
@@ -201,6 +205,7 @@ impl AccountPorts {
         let grant = Arc::new(GrantBadgesForVerification::new(badges.clone(), ids.clone()));
         let notifier = Arc::new(DecisionNotifier::new(users.clone(), dispatch.clone()));
         let challenges = Arc::new(self.challenges);
+        let domains = Arc::new(self.domains);
 
         let account = AccountApi {
             sessions: sessions.clone(),
@@ -242,7 +247,7 @@ impl AccountPorts {
             )),
             request_institutional_code: Arc::new(RequestInstitutionalCode::new(
                 profiles.clone(),
-                Arc::new(self.domains),
+                domains.clone(),
                 challenges.clone(),
                 secrets,
                 hasher.clone(),
@@ -348,6 +353,7 @@ impl AccountPorts {
                 notifier,
                 clock,
             )),
+            list_domain_requests: Arc::new(ListDomainRequests::new(domains)),
         };
         (Arc::new(account), Arc::new(staff))
     }

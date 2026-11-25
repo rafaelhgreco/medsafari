@@ -10,7 +10,7 @@ mod suspension_repository;
 #[path = "verification.repository.rs"]
 mod verification_repository;
 
-pub use email_domain_repository::EmailDomainRepository;
+pub use email_domain_repository::{DomainRequest, EmailDomainRepository};
 pub use institutional_email_challenge_repository::InstitutionalEmailChallengeRepository;
 pub use suspension_repository::SuspensionRepository;
 pub use verification_repository::{NewEvidence, StoredVerification, VerificationRepository};

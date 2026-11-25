@@ -21,11 +21,15 @@ use crate::modules::profile::{
     update_profile,
 };
 use crate::modules::progress::{record_attempt, sync_progress};
+use crate::modules::staff::{
+    approve_verification, confirm_fraud, get_verification_file, get_verification_review,
+    list_domain_requests, list_verification_queue, reject_verification, revoke_verification,
+};
 use crate::modules::verification::{
     confirm_institutional_code, list_verifications, request_institutional_code, submit_verification,
 };
 use crate::openapi::openapi;
-use crate::{AccountApi, AuthApi};
+use crate::{AccountApi, AuthApi, StaffApi};
 
 /// Comprovante de até 5 MB mais a folga dos demais campos do formulário.
 const MAX_UPLOAD_REQUEST_BYTES: usize = 5 * 1024 * 1024 + 64 * 1024;
@@ -88,6 +92,36 @@ pub fn account_router(api: Arc<AccountApi>) -> Router {
             "/api/verifications/institutional-email/confirm",
             post(confirm_institutional_code),
         )
+        .layer(from_fn_with_state(api.sessions.clone(), require_session))
+        .with_state(api)
+}
+
+/// Rotas da equipe (`/api/staff/*`); exigem sessão e o papel de equipe, checado nos casos de uso.
+pub fn staff_router(api: Arc<StaffApi>) -> Router {
+    Router::new()
+        .route("/api/staff/verifications", get(list_verification_queue))
+        .route(
+            "/api/staff/verifications/{id}",
+            get(get_verification_review),
+        )
+        .route(
+            "/api/staff/verifications/{id}/file",
+            get(get_verification_file),
+        )
+        .route(
+            "/api/staff/verifications/{id}/approve",
+            post(approve_verification),
+        )
+        .route(
+            "/api/staff/verifications/{id}/reject",
+            post(reject_verification),
+        )
+        .route(
+            "/api/staff/verifications/{id}/revoke",
+            post(revoke_verification),
+        )
+        .route("/api/staff/users/{user_id}/fraud", post(confirm_fraud))
+        .route("/api/staff/domain-requests", get(list_domain_requests))
         .layer(from_fn_with_state(api.sessions.clone(), require_session))
         .with_state(api)
 }

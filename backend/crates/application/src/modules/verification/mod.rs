@@ -9,8 +9,8 @@ pub use ports::FileStorage;
 #[cfg(any(test, feature = "mocks"))]
 pub use ports::MockFileStorage;
 pub use repositories::{
-    EmailDomainRepository, InstitutionalEmailChallengeRepository, NewEvidence, StoredVerification,
-    SuspensionRepository, VerificationRepository,
+    DomainRequest, EmailDomainRepository, InstitutionalEmailChallengeRepository, NewEvidence,
+    StoredVerification, SuspensionRepository, VerificationRepository,
 };
 #[cfg(any(test, feature = "mocks"))]
 pub use repositories::{
@@ -20,7 +20,7 @@ pub use repositories::{
 pub use services::DecisionNotifier;
 pub use usecases::{
     ApproveInput, ConfirmFraud, ConfirmInstitutionalCode, DecideVerification,
-    GetVerificationForReview, ItemStatus, ListMyVerifications, ListVerificationQueue,
-    PurgeExpiredEvidence, QueueItem, RequestInstitutionalCode, ReviewFile, ReviewView,
-    RevokeVerification, SubmitInput, SubmitVerification,
+    GetVerificationForReview, ItemStatus, ListDomainRequests, ListMyVerifications,
+    ListVerificationQueue, PurgeExpiredEvidence, QueueItem, RequestInstitutionalCode, ReviewFile,
+    ReviewView, RevokeVerification, SubmitInput, SubmitVerification,
 };

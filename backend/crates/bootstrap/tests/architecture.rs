@@ -159,6 +159,7 @@ const ALLOWED_MODULE_EDGES: &[(&str, &str)] = &[
     ("account", "verification"),
     ("account", "notifications"),
     ("staff", "auth"),
+    ("staff", "profile"),
     ("staff", "verification"),
 ];
 

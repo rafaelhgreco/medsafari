@@ -23,6 +23,12 @@ use crate::modules::profile::{
 use crate::modules::progress::{
     __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
 };
+use crate::modules::staff::{
+    __path_approve_verification, __path_confirm_fraud, __path_get_verification_file,
+    __path_get_verification_review, __path_list_domain_requests, __path_list_verification_queue,
+    __path_reject_verification, __path_revoke_verification, ApproveBody, DomainRequestDto,
+    FraudBody, QueueItemDto, RejectBody, ReviewResponse, ReviewVerificationDto, RevokeBody,
+};
 use crate::modules::verification::{
     __path_confirm_institutional_code, __path_list_verifications,
     __path_request_institutional_code, __path_submit_verification, ConfirmInstitutionalCodeBody,
@@ -71,7 +77,15 @@ impl Modify for SessionCookie {
         list_verifications,
         submit_verification,
         request_institutional_code,
-        confirm_institutional_code
+        confirm_institutional_code,
+        list_verification_queue,
+        get_verification_review,
+        get_verification_file,
+        approve_verification,
+        reject_verification,
+        revoke_verification,
+        confirm_fraud,
+        list_domain_requests
     ),
     components(schemas(
         HealthResponse,
@@ -106,7 +120,15 @@ impl Modify for SessionCookie {
         SubmitVerificationForm,
         RequestInstitutionalCodeBody,
         ConfirmInstitutionalCodeBody,
-        InstitutionalConfirmedResponse
+        InstitutionalConfirmedResponse,
+        QueueItemDto,
+        ReviewVerificationDto,
+        ReviewResponse,
+        ApproveBody,
+        RejectBody,
+        RevokeBody,
+        FraudBody,
+        DomainRequestDto
     ))
 )]
 pub struct ApiDoc;
