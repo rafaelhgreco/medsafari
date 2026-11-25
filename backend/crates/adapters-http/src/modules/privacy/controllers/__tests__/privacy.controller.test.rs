@@ -157,6 +157,7 @@ async fn ac_50_br_33_preview_returns_both_modes() {
 
     assert_eq!(response.status(), StatusCode::OK);
     let body = body_of(response).await;
+    assert_eq!(body["public_id"], "00000000-0000-0000-0000-0000000001f4");
     assert_eq!(body["public"]["label"], "Ana Souza");
     assert_eq!(body["public"]["public"]["university"], "USP");
     assert_eq!(body["hidden"]["label"], "Autor verificado");

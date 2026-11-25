@@ -3,6 +3,10 @@ name = "adapters-postgres"
 version.workspace = true
 edition.workspace = true
 
+# Consultas de apoio aos testes de fluxo completo; fora da build de produção.
+[features]
+test-support = []
+
 [dependencies]
 application.workspace = true
 async-trait.workspace = true

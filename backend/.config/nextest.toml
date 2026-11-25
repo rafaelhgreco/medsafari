@@ -1,9 +1,10 @@
 # Perfil unitário: não precisa de Docker, de banco nem de disco. Exclui o adaptador Postgres,
-# o fluxo completo (`auth_flow`), que sobem um container, e o armazenamento em disco.
+# os fluxos completos (`auth_flow`, `account_flow`, `staff_flow`), que sobem um container,
+# e o armazenamento em disco.
 [profile.unit]
-default-filter = "not (package(adapters-postgres) | binary(auth_flow) | binary(local_file_storage))"
+default-filter = "not (package(adapters-postgres) | binary(auth_flow) | binary(local_file_storage) | binary(account_flow) | binary(staff_flow))"
 
 # Perfil de integração: precisa de um runtime de containers. Com Podman, rode com
 # DOCKER_HOST=unix:///run/user/1000/podman/podman.sock.
 [profile.integration]
-default-filter = "package(adapters-postgres) | binary(auth_flow) | binary(local_file_storage)"
+default-filter = "package(adapters-postgres) | binary(auth_flow) | binary(local_file_storage) | binary(account_flow) | binary(staff_flow)"

@@ -51,6 +51,8 @@ impl From<&AuthorDisplay> for AuthorDisplayDto {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct DisplayPreviewResponse {
+    /// Identificador da página pública (`GET /api/authors/{public_id}`); nulo até o perfil existir.
+    pub public_id: Option<uuid::Uuid>,
     pub public: AuthorDisplayDto,
     pub hidden: AuthorDisplayDto,
 }
@@ -58,6 +60,7 @@ pub struct DisplayPreviewResponse {
 impl From<DisplayPreview> for DisplayPreviewResponse {
     fn from(preview: DisplayPreview) -> Self {
         Self {
+            public_id: preview.public_id,
             public: AuthorDisplayDto::from(&preview.public),
             hidden: AuthorDisplayDto::from(&preview.hidden),
         }

@@ -118,3 +118,28 @@ async fn ac_50_br_33_preview_without_a_record_is_not_found() {
 
     assert!(matches!(result, Err(PrivacyAppError::NotFound)));
 }
+
+#[tokio::test]
+async fn ac_50_br_33_preview_exposes_the_public_id_so_the_owner_can_share_the_page() {
+    let found = record(DisplayMode::Oculto, AuthorAccountState::Active, vec![]);
+
+    let preview = service(Some(found))
+        .execute(&principal(AccountStatus::Ativa))
+        .await
+        .unwrap();
+
+    assert_eq!(preview.public_id, Some(Uuid::from_u128(500)));
+}
+
+#[tokio::test]
+async fn ac_50_br_33_preview_has_no_public_id_before_the_profile_exists() {
+    let mut found = record(DisplayMode::Oculto, AuthorAccountState::Active, vec![]);
+    found.public_id = Uuid::nil();
+
+    let preview = service(Some(found))
+        .execute(&principal(AccountStatus::Ativa))
+        .await
+        .unwrap();
+
+    assert_eq!(preview.public_id, None);
+}
