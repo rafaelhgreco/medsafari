@@ -3,11 +3,13 @@ use application::modules::badges::BadgesAppError;
 use application::modules::health::GetHealthError;
 use application::modules::profile::ProfileAppError;
 use application::modules::progress::ProgressError;
+use application::modules::verification::VerificationAppError;
 use axum::{
     Json,
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
+use domain::modules::verification::VerificationError;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -150,6 +152,83 @@ pub(crate) fn badges_error(error: BadgesAppError) -> ApiError {
         BadgesAppError::Access(error) => access_error(error),
         BadgesAppError::Infra(_) => ApiError::Internal,
     }
+}
+
+pub(crate) fn payload_too_large() -> ApiError {
+    ApiError::problem(
+        StatusCode::PAYLOAD_TOO_LARGE,
+        "Payload Too Large",
+        "The file is larger than 5 MB.",
+    )
+}
+
+pub(crate) fn unsupported_media_type() -> ApiError {
+    ApiError::problem(
+        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        "Unsupported Media Type",
+        "Send a PDF, JPG or PNG file.",
+    )
+}
+
+pub(crate) fn verification_error(error: VerificationAppError) -> ApiError {
+    match error {
+        VerificationAppError::Access(error) => access_error(error),
+        VerificationAppError::Invalid(VerificationError::FileTooLarge) => payload_too_large(),
+        VerificationAppError::Invalid(VerificationError::UnsupportedFileType) => {
+            unsupported_media_type()
+        }
+        VerificationAppError::Invalid(error) => {
+            unprocessable("Invalid Verification", error.to_string())
+        }
+        VerificationAppError::UnknownItem => not_found(
+            "Item Not Found",
+            "The item does not exist or belongs to another account.",
+        ),
+        VerificationAppError::AlreadyPending => conflict(
+            "Already Pending",
+            "There is already a pending request for this item.",
+        ),
+        VerificationAppError::IssuedAtRequired => unprocessable(
+            "Issue Date Required",
+            "Send the issue date of the declaration.",
+        ),
+        VerificationAppError::InvalidEmail => invalid_email(),
+        VerificationAppError::NoUniversity => unprocessable(
+            "University Required",
+            "Choose a university from the list in the profile first.",
+        ),
+        VerificationAppError::DomainNotListed => conflict(
+            "Domain Not Listed",
+            "This email domain is not listed yet. Send an enrollment proof instead; the domain was queued for review.",
+        ),
+        VerificationAppError::WrongUniversity => unprocessable(
+            "Wrong University",
+            "The email domain belongs to another university.",
+        ),
+        VerificationAppError::GraduationYearRequired => unprocessable(
+            "Graduation Year Required",
+            "Fill in the expected graduation year in the profile first.",
+        ),
+        VerificationAppError::InvalidCode => invalid_code(),
+        VerificationAppError::WrongCode { remaining } => {
+            invalid_code().with_attempts_remaining(remaining)
+        }
+        VerificationAppError::CodeExpired => ApiError::problem(
+            StatusCode::GONE,
+            "Code Expired",
+            "The code expired or was already used. Ask for a new one.",
+        ),
+        VerificationAppError::CodeLocked => too_many_requests(
+            "Too Many Attempts",
+            "Too many wrong codes. Ask for a new one.",
+        ),
+        VerificationAppError::Badges(error) => badges_error(error),
+        VerificationAppError::Infra(_) => ApiError::Internal,
+    }
+}
+
+pub(crate) fn too_many_requests(title: &'static str, detail: impl Into<String>) -> ApiError {
+    ApiError::problem(StatusCode::TOO_MANY_REQUESTS, title, detail)
 }
 
 pub(crate) fn invalid_email() -> ApiError {

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use application::modules::health::GetHealth;
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
     middleware::from_fn_with_state,
     routing::{delete, get, post},
 };
@@ -20,8 +21,14 @@ use crate::modules::profile::{
     update_profile,
 };
 use crate::modules::progress::{record_attempt, sync_progress};
+use crate::modules::verification::{
+    confirm_institutional_code, list_verifications, request_institutional_code, submit_verification,
+};
 use crate::openapi::openapi;
 use crate::{AccountApi, AuthApi};
+
+/// Comprovante de até 5 MB mais a folga dos demais campos do formulário.
+const MAX_UPLOAD_REQUEST_BYTES: usize = 5 * 1024 * 1024 + 64 * 1024;
 
 pub fn router(use_case: Arc<GetHealth>) -> Router {
     Router::new()
@@ -67,6 +74,20 @@ pub fn account_router(api: Arc<AccountApi>) -> Router {
         .route("/api/reference/universities", get(list_universities))
         .route("/api/reference/specialties", get(list_specialties))
         .route("/api/badges", get(list_badges))
+        .route(
+            "/api/verifications",
+            get(list_verifications)
+                .post(submit_verification)
+                .layer(DefaultBodyLimit::max(MAX_UPLOAD_REQUEST_BYTES)),
+        )
+        .route(
+            "/api/verifications/institutional-email",
+            post(request_institutional_code),
+        )
+        .route(
+            "/api/verifications/institutional-email/confirm",
+            post(confirm_institutional_code),
+        )
         .layer(from_fn_with_state(api.sessions.clone(), require_session))
         .with_state(api)
 }

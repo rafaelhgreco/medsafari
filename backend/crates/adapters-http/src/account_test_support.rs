@@ -130,6 +130,13 @@ impl AccountPorts {
         self
     }
 
+    /// Avisos e e-mails aceitos sem conferência, para os testes que não os examinam.
+    pub fn silent_notifications(mut self) -> Self {
+        self.notifications.expect_insert().returning(|_| Ok(()));
+        self.mailer.expect_send().returning(|_, _, _| Ok(()));
+        self
+    }
+
     pub fn account_api(self) -> Arc<AccountApi> {
         self.build().0
     }

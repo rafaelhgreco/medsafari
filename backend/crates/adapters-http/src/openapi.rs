@@ -23,6 +23,12 @@ use crate::modules::profile::{
 use crate::modules::progress::{
     __path_record_attempt, __path_sync_progress, AttemptDto, SyncBody, SyncResponse,
 };
+use crate::modules::verification::{
+    __path_confirm_institutional_code, __path_list_verifications,
+    __path_request_institutional_code, __path_submit_verification, ConfirmInstitutionalCodeBody,
+    InstitutionalConfirmedResponse, RequestInstitutionalCodeBody, SubmitVerificationForm,
+    SubmittedVerificationResponse, VerificationItemDto,
+};
 
 /// Declara o cookie `session` como esquema de segurança das rotas protegidas.
 struct SessionCookie;
@@ -61,7 +67,11 @@ impl Modify for SessionCookie {
         remove_postgraduate,
         list_universities,
         list_specialties,
-        list_badges
+        list_badges,
+        list_verifications,
+        submit_verification,
+        request_institutional_code,
+        confirm_institutional_code
     ),
     components(schemas(
         HealthResponse,
@@ -90,7 +100,13 @@ impl Modify for SessionCookie {
         UniversityDto,
         SpecialtyDto,
         BadgeDto,
-        BadgesResponse
+        BadgesResponse,
+        VerificationItemDto,
+        SubmittedVerificationResponse,
+        SubmitVerificationForm,
+        RequestInstitutionalCodeBody,
+        ConfirmInstitutionalCodeBody,
+        InstitutionalConfirmedResponse
     ))
 )]
 pub struct ApiDoc;
